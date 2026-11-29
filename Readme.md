@@ -83,8 +83,7 @@ dotnet build Binary.sln -c Release
 The program is built to `Binarius\Binary\bin\Release\net6.0-windows\`.
 
 Binarius is a .NET 6 application, built as 32-bit (x86) by default (the **Any CPU** platform). The **x64** platform
-builds it as 64-bit, to `Binarius\Binaryind\Release
-et6.0-windows\`; pick it in Visual Studio, or run:
+builds it as 64-bit, to `Binarius\Binary\bin\x64\Release\net6.0-windows\`; pick it in Visual Studio, or run:
 
 ```
 dotnet build Binary.sln -c Release -p:Platform=x64
