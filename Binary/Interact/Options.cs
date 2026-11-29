@@ -55,6 +55,7 @@ namespace Binary.Interact
             this.OptionsButtonTempBrowse.FlatAppearance.BorderColor = theme.Colors.ButtonFlatColor;
             this.OptionsCheckDisableAdminWarning.ForeColor = theme.Colors.MainForeColor;
             this.OptionsCheckHideEmptyManagers.ForeColor = theme.Colors.MainForeColor;
+            this.OptionsCheckFixPalette.ForeColor = theme.Colors.MainForeColor;
 
         }
 
@@ -74,6 +75,7 @@ namespace Binary.Interact
             this.UpdateTempControls();
             this.OptionsCheckDisableAdminWarning.Checked = Configurations.Default.DisableAdminWarning;
             this.OptionsCheckHideEmptyManagers.Checked = Configurations.Default.HideEmptyManagers;
+            this.OptionsCheckFixPalette.Checked = Configurations.Default.FixPaletteColors;
 
         }
 
@@ -89,6 +91,7 @@ namespace Binary.Interact
             Configurations.Default.KeepTempFiles = this.OptionsCheckKeepTemp.Checked;
             Configurations.Default.DisableAdminWarning = this.OptionsCheckDisableAdminWarning.Checked;
             Configurations.Default.HideEmptyManagers = this.OptionsCheckHideEmptyManagers.Checked;
+            Configurations.Default.FixPaletteColors = this.OptionsCheckFixPalette.Checked;
 
             Configurations.Default.Save();
             Utils.ApplySaveSettings();

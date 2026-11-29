@@ -53,6 +53,7 @@ git clone https://github.com/nlgxzef/Binarius.git
 git clone https://github.com/nlgxzef/Darius.git
 git clone https://github.com/nlgxzef/Endscript.git
 git clone https://github.com/nlgxzef/CoreExtensions.git
+git clone https://github.com/nlgxzef/Footman.git
 git clone https://github.com/nlgxzef/ILWrapper.git
 ```
 
@@ -64,6 +65,7 @@ The folder should then look like this:
 ├── CoreExtensions
 ├── Darius
 ├── Endscript
+├── Footman
 └── ILWrapper
 ```
 
@@ -80,8 +82,18 @@ dotnet build Binary.sln -c Release
 
 The program is built to `Binarius\Binary\bin\Release\net6.0-windows\`.
 
-Binarius is a 32-bit (x86) .NET 6 application. Keep it that way: the texture compressor
-(`LZCompressLib.dll`, in the Darius repository) is a 32-bit native library.
+Binarius is a .NET 6 application, built as 32-bit (x86) by default (the **Any CPU** platform). The **x64** platform
+builds it as 64-bit, to `Binarius\Binaryind\Release
+et6.0-windows\`; pick it in Visual Studio, or run:
+
+```
+dotnet build Binary.sln -c Release -p:Platform=x64
+```
+
+The x64 build needs 64-bit versions of `DevIL.dll` and `ILU.dll` in `ILWrapper\ILWrapper\x64Libs`; the ones next to
+the ILWrapper project are 32-bit. Each build copies its own pair, and an x64 build without them warns.
+`MakeRelease.bat` builds both and copies each into its own release folder (see the top of the file). Compression and
+decompression of the games' blocks (JDLZ, HUFF, RFPK, COMP, RAWW) are done by Footman, which works in both.
 
 ### Updating
 
@@ -92,10 +104,11 @@ git -C Binarius pull
 git -C Darius pull
 git -C Endscript pull
 git -C CoreExtensions pull
+git -C Footman pull
 git -C ILWrapper pull
 ```
 
 ### Building only a library
 
 Darius (`Nikki.sln`) and Endscript (`Endscript.sln`) can be built on their own too. They need the same folder layout:
-Darius needs CoreExtensions next to it, and Endscript needs Darius and CoreExtensions.
+Darius needs CoreExtensions and Footman next to it, and Endscript needs Darius, CoreExtensions and Footman.

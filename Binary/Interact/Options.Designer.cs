@@ -46,6 +46,7 @@
             this.OptionsButtonCancel = new System.Windows.Forms.Button();
             this.OptionsToolTip = new System.Windows.Forms.ToolTip(this.components);
             this.OptionsCheckHideEmptyManagers = new System.Windows.Forms.CheckBox();
+            this.OptionsCheckFixPalette = new System.Windows.Forms.CheckBox();
             this.panel1.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -53,7 +54,7 @@
             // 
             this.OptionsButtonOK.AutoSize = true;
             this.OptionsButtonOK.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.OptionsButtonOK.Location = new System.Drawing.Point(243, 275);
+            this.OptionsButtonOK.Location = new System.Drawing.Point(243, 300);
             this.OptionsButtonOK.Name = "OptionsButtonOK";
             this.OptionsButtonOK.Size = new System.Drawing.Size(112, 35);
             this.OptionsButtonOK.TabIndex = 3;
@@ -64,6 +65,7 @@
             // panel1
             // 
             this.panel1.AutoScroll = true;
+            this.panel1.Controls.Add(this.OptionsCheckFixPalette);
             this.panel1.Controls.Add(this.OptionsCheckHideEmptyManagers);
             this.panel1.Controls.Add(this.OptionsCheckDisableAdminWarning);
             this.panel1.Controls.Add(this.OptionsCheckSafeSave);
@@ -78,7 +80,7 @@
             this.panel1.Controls.Add(this.OptionsTextWatermark);
             this.panel1.Location = new System.Drawing.Point(12, 11);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(461, 258);
+            this.panel1.Size = new System.Drawing.Size(461, 283);
             this.panel1.TabIndex = 4;
             // 
             // OptionsCheckDisableAdminWarning
@@ -196,7 +198,7 @@
             // 
             this.OptionsButtonCancel.AutoSize = true;
             this.OptionsButtonCancel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.OptionsButtonCancel.Location = new System.Drawing.Point(361, 275);
+            this.OptionsButtonCancel.Location = new System.Drawing.Point(361, 300);
             this.OptionsButtonCancel.Name = "OptionsButtonCancel";
             this.OptionsButtonCancel.Size = new System.Drawing.Size(112, 35);
             this.OptionsButtonCancel.TabIndex = 3;
@@ -214,11 +216,22 @@
             this.OptionsCheckHideEmptyManagers.Text = "Hide empty managers";
             this.OptionsCheckHideEmptyManagers.UseVisualStyleBackColor = true;
             // 
+            // OptionsCheckFixPalette
+            // 
+            this.OptionsCheckFixPalette.AutoSize = true;
+            this.OptionsCheckFixPalette.Location = new System.Drawing.Point(3, 257);
+            this.OptionsCheckFixPalette.Name = "OptionsCheckFixPalette";
+            this.OptionsCheckFixPalette.Size = new System.Drawing.Size(300, 19);
+            this.OptionsCheckFixPalette.TabIndex = 12;
+            this.OptionsCheckFixPalette.Text = "Fix colors of 4/8 bit textures in DDS export and import";
+            this.OptionsToolTip.SetToolTip(this.OptionsCheckFixPalette, "Swaps red and blue in the palettes of 4 and 8 bit textures when exporting and importing .dds files.\r\nThe game stores palettes as blue, green, red; .dds files as red, green, blue.\r\nOff by default: older versions copied palettes as they are, and .dds files made with them expect that.\r\nCommands written by the Texture Editor get the fix_palette argument while this is on.");
+            this.OptionsCheckFixPalette.UseVisualStyleBackColor = true;
+            // 
             // Options
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            this.ClientSize = new System.Drawing.Size(485, 324);
+            this.ClientSize = new System.Drawing.Size(485, 349);
             this.Controls.Add(this.panel1);
             this.Controls.Add(this.OptionsButtonCancel);
             this.Controls.Add(this.OptionsButtonOK);
@@ -254,5 +267,6 @@
         private System.Windows.Forms.CheckBox OptionsCheckAutoBackups;
         private System.Windows.Forms.ToolTip OptionsToolTip;
         private System.Windows.Forms.CheckBox OptionsCheckHideEmptyManagers;
+        private System.Windows.Forms.CheckBox OptionsCheckFixPalette;
     }
 }

@@ -178,5 +178,17 @@ namespace Binary.Properties {
                 this["KeepTempFiles"] = value;
             }
         }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool FixPaletteColors {
+            get {
+                return ((bool)(this["FixPaletteColors"]));
+            }
+            set {
+                this["FixPaletteColors"] = value;
+            }
+        }
     }
 }

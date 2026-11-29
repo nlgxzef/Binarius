@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Drawing;
 using System.Collections;
 using System.Windows.Forms;
@@ -226,6 +227,9 @@ namespace Binary.UI
 			if (this.AddTextureDialog.ShowDialog() == DialogResult.OK)
 			{
 
+				var fix = Configurations.Default.FixPaletteColors;
+				if (IsPaletteDDS(this.AddTextureDialog.FileName) && !AskFixPalette(ref fix)) return;
+
 				var initial = Path.GetFileNameWithoutExtension(this.AddTextureDialog.FileName);
 				using var input = new Input("Enter name of the new texture", null, null, initial);
 
@@ -239,6 +243,7 @@ namespace Binary.UI
 						{
 
 							this.TPK.AddTexture(input.Value, this.AddTextureDialog.FileName);
+							if (fix) this.TPK.FindTexture(input.Value.BinHash(), KeyType.BINKEY)?.FixPaletteColors();
 
 							if (this.TexEditorListView.SelectedIndices.Count > 0)
 							{
@@ -247,7 +252,7 @@ namespace Binary.UI
 
 							}
 							else this.LoadListView();
-							this.GenerateAddTextureCommand(input.Value, this.AddTextureDialog.FileName);
+							this.GenerateAddTextureCommand(input.Value, this.AddTextureDialog.FileName, fix);
 							break;
 
 						}
@@ -375,7 +380,9 @@ namespace Binary.UI
 					if (ext == ImageType.DDS)
 					{
 
-						Endscript.Core.SafeSave.Write(path, target => File.WriteAllBytes(target, texture.GetDDSArray(false)));
+						var fix = Configurations.Default.FixPaletteColors;
+						if (texture.HasPalette && !AskFixPalette(ref fix)) return;
+						Endscript.Core.SafeSave.Write(path, target => File.WriteAllBytes(target, texture.GetDDSArray(false, fix)));
 
 					}
 					else
@@ -411,6 +418,10 @@ namespace Binary.UI
 			if (browser.ShowDialog() == DialogResult.OK)
 			{
 
+				// Asked once, if any texture has a palette
+				var fix = Configurations.Default.FixPaletteColors;
+				if (this.TPK.Textures.Exists(_ => _.HasPalette) && !AskFixPalette(ref fix)) return;
+
 				try
 				{
 
@@ -421,7 +432,7 @@ namespace Binary.UI
 					{
 
 						var path = Path.Combine(browser.SelectedPath, texture.CollectionName) + ".dds";
-						var data = texture.GetDDSArray(false);
+						var data = texture.GetDDSArray(false, fix);
 						File.WriteAllBytes(save.Stage(path), data);
 
 					}
@@ -463,6 +474,9 @@ namespace Binary.UI
 				if (browser.ShowDialog() == DialogResult.OK)
 				{
 
+					var fix = Configurations.Default.FixPaletteColors;
+					if (Directory.GetFiles(browser.SelectedPath).Any(IsPaletteDDS) && !AskFixPalette(ref fix)) return;
+
 					try
 					{
 
@@ -479,12 +493,14 @@ namespace Binary.UI
 							{
 
 								this.TPK.AddTexture(name, file);
+								if (fix) this.TPK.FindTexture(key, KeyType.BINKEY)?.FixPaletteColors();
 
 							}
 							else if (type == SerializeType.Synchronize)
 							{
 
 								texture.Reload(file);
+								if (fix) texture.FixPaletteColors();
 
 							}
 							else if (type == SerializeType.Override)
@@ -492,13 +508,14 @@ namespace Binary.UI
 
 								this.TPK.RemoveTexture(key, KeyType.BINKEY);
 								this.TPK.AddTexture(name, file);
+								if (fix) this.TPK.FindTexture(key, KeyType.BINKEY)?.FixPaletteColors();
 	
 							}
 
 						}
 
 						MessageBox.Show($"All textures have been imported", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information);
-						this.GenerateBindTexturesCommand(type, browser.SelectedPath);
+						this.GenerateBindTexturesCommand(type, browser.SelectedPath, fix);
 						if (this.TexEditorListView.SelectedIndices.Count == 0) this.LoadListView();
 						else this.LoadListView(this.TexEditorListView.SelectedIndices[0]);
 
@@ -782,10 +799,14 @@ namespace Binary.UI
 
 				}
 
+				var fix = Configurations.Default.FixPaletteColors;
+				if (IsPaletteDDS(this.ReplaceTextureDialog.FileName) && !AskFixPalette(ref fix)) return;
+
 				var texture = this.TPK.FindTexture(key, KeyType.BINKEY);
 				texture.Reload(this.ReplaceTextureDialog.FileName);
+				if (fix) texture.FixPaletteColors();
 				this.LoadListView(this.TexEditorListView.SelectedIndices[0]);
-				this.GenerateReplaceTextureCommand(hash, this.ReplaceTextureDialog.FileName);
+				this.GenerateReplaceTextureCommand(hash, this.ReplaceTextureDialog.FileName, fix);
 
 			}
 			catch (Exception ex)
@@ -814,6 +835,39 @@ namespace Binary.UI
 
 		#region Commands
 
+		// The optional argument of the commands that import .dds files, when the palette colors are fixed
+		private static string PaletteArgument(bool fix) => fix ? " fix_palette" : String.Empty;
+
+		// True if a .dds file has a 4 or 8 bit palette (DDPF_PALETTEINDEXED4 or 8 in its pixel format flags)
+		private static bool IsPaletteDDS(string path)
+		{
+			try
+			{
+
+				using var stream = File.OpenRead(path);
+				var header = new byte[0x54];
+				if (stream.Read(header, 0, header.Length) < header.Length) return false;
+				return (BitConverter.ToUInt32(header, 0x50) & 0x28) != 0;
+
+			}
+			catch
+			{
+
+				return false;
+
+			}
+		}
+
+		// Asks whether to fix the palette colors of this export or import only; the setting is the default.
+		// False if cancelled.
+		private static bool AskFixPalette(ref bool fix)
+		{
+			using var check = new Check("Fix colors of 4/8 bit textures (swap red and blue in the palette)", false, fix);
+			if (check.ShowDialog() != DialogResult.OK) return false;
+			fix = check.Value;
+			return true;
+		}
+
 		private void GenerateUpdateTextureCommand(string key, string property, string value)
 		{
 			property = EndArguments.Quote(property, false) ?? property;
@@ -822,11 +876,11 @@ namespace Binary.UI
 			this.Commands.Add(command);
 		}
 
-		private void GenerateAddTextureCommand(string name, string file)
+		private void GenerateAddTextureCommand(string name, string file, bool fix)
 		{
 			name = EndArguments.Quote(name, false) ?? name;
 			file = EndArguments.Quote(file, false) ?? file;
-			var command = $"{eCommandType.add_texture} {this._tpkpath} {name} {file}";
+			var command = $"{eCommandType.add_texture} {this._tpkpath} {name} {file}{PaletteArgument(fix)}";
 			this.Commands.Add(command);
 		}
 
@@ -842,18 +896,18 @@ namespace Binary.UI
 			this.Commands.Add(command);
 		}
 
-		private void GenerateReplaceTextureCommand(string key, string file)
+		private void GenerateReplaceTextureCommand(string key, string file, bool fix)
 		{
 			file = EndArguments.Quote(file, false) ?? file;
-			var command = $"{eCommandType.replace_texture} {this._tpkpath} {key} {file}";
+			var command = $"{eCommandType.replace_texture} {this._tpkpath} {key} {file}{PaletteArgument(fix)}";
 			this.Commands.Add(command);
 		}
 
-		private void GenerateBindTexturesCommand(SerializeType type, string directory)
+		private void GenerateBindTexturesCommand(SerializeType type, string directory, bool fix)
 		{
 			string import = type.ToString().ToLowerInvariant();
 			directory = EndArguments.Quote(directory, false) ?? directory;
-			var command = $"{eCommandType.bind_textures} {import} {this._tpkpath} {directory}";
+			var command = $"{eCommandType.bind_textures} {import} {this._tpkpath} {directory}{PaletteArgument(fix)}";
 			this.Commands.Add(command);
 		}
 
