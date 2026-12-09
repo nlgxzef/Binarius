@@ -59,6 +59,8 @@ namespace Binary
 
             }
 
+            launch.CheckBuild();
+
             if (!Directory.Exists(launch.Directory))
             {
 
@@ -77,10 +79,17 @@ namespace Binary
 
             }
 
-            this.m_profile = BaseProfile.NewProfile(launch.GameID, launch.Directory);
+            this.m_profile = BaseProfile.NewProfile(launch.GameID, launch.Directory, launch.Build);
 
             var watch = new Stopwatch();
             watch.Start();
+
+            foreach (var file in Utils.TakeMissingFiles(launch))
+            {
+
+                Console.WriteLine($"Skipped {file}: it is not in {launch.Directory}");
+
+            }
 
             string[] exceptions = this.m_profile.Load(launch);
 

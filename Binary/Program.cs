@@ -117,7 +117,6 @@ namespace Binary
 
             var version = Assembly.GetExecutingAssembly().GetName().Version;
             Endscript.Version.Value = version;
-            SynchronizedDatabase.Watermark = "Binarius | Automated";
 
             if (!File.Exists("MainLog.txt")) { using var str = File.Create("MainLog.txt"); }
             if (!File.Exists("EndError.log")) { using var str = File.Create("EndError.log"); }
@@ -149,6 +148,8 @@ namespace Binary
             string userug1 = Path.Combine(thispath, @"userkeys\underground1.txt");
             string mainug2 = Path.Combine(thispath, @"mainkeys\underground2.txt");
             string userug2 = Path.Combine(thispath, @"userkeys\underground2.txt");
+            string mainw = Path.Combine(thispath, @"mainkeys\world.txt");
+            string userw = Path.Combine(thispath, @"userkeys\world.txt");
             string usercustattr = Path.Combine(thispath, @"userkeys\CustomAttributes.txt");
 
             // Optional vault (attrib) key lists, loaded only if present
@@ -156,6 +157,7 @@ namespace Binary
             CarbonProfile.AttribHashList = Path.Combine(thispath, @"mainkeys\carbon_attrib.txt");
             ProstreetProfile.AttribHashList = Path.Combine(thispath, @"mainkeys\prostreet_attrib.txt");
             UndercoverProfile.AttribHashList = Path.Combine(thispath, @"mainkeys\undercover_attrib.txt");
+            WorldProfile.AttribHashList = Path.Combine(thispath, @"mainkeys\world_attrib.txt");
 
             CarbonProfile.MainHashList = mainc;
             CarbonProfile.CustomHashList = userc;
@@ -169,6 +171,8 @@ namespace Binary
             Underground1Profile.CustomHashList = userug1;
             Underground2Profile.MainHashList = mainug2;
             Underground2Profile.CustomHashList = userug2;
+            WorldProfile.MainHashList = mainw;
+            WorldProfile.CustomHashList = userw;
             Nikki.Core.Map.CustomAttribFile = usercustattr;
 
             if (!Directory.Exists(userdir))
@@ -182,6 +186,7 @@ namespace Binary
             if (!File.Exists(useruc)) { File.Create(useruc).Dispose(); }
             if (!File.Exists(userug1)) { File.Create(userug1).Dispose(); }
             if (!File.Exists(userug2)) { File.Create(userug2).Dispose(); }
+            if (!File.Exists(userw)) { File.Create(userw).Dispose(); }
             if (!File.Exists(usercustattr)) { File.Create(usercustattr).Dispose(); }
         }
 

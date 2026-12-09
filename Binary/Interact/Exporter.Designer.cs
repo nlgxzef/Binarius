@@ -30,16 +30,37 @@
         {
             this.components = new System.ComponentModel.Container();
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(Exporter));
+            this.ExportBuildLabel = new System.Windows.Forms.Label();
+            this.ExportBuild = new System.Windows.Forms.ComboBox();
             this.ExportSerialized = new System.Windows.Forms.CheckBox();
             this.ExporterButton = new System.Windows.Forms.Button();
             this.ExporterToolTip = new System.Windows.Forms.ToolTip(this.components);
             this.SuspendLayout();
             // 
+            // ExportBuildLabel
+            // 
+            this.ExportBuildLabel.AutoSize = true;
+            this.ExportBuildLabel.Location = new System.Drawing.Point(10, 15);
+            this.ExportBuildLabel.Name = "ExportBuildLabel";
+            this.ExportBuildLabel.Size = new System.Drawing.Size(64, 15);
+            this.ExportBuildLabel.TabIndex = 2;
+            this.ExportBuildLabel.Text = "Export for:";
+            // 
+            // ExportBuild
+            // 
+            this.ExportBuild.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.ExportBuild.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.ExportBuild.FormattingEnabled = true;
+            this.ExportBuild.Location = new System.Drawing.Point(80, 12);
+            this.ExportBuild.Name = "ExportBuild";
+            this.ExportBuild.Size = new System.Drawing.Size(122, 23);
+            this.ExportBuild.TabIndex = 3;
+            // 
             // ExportSerialized
             // 
             this.ExportSerialized.Checked = true;
             this.ExportSerialized.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.ExportSerialized.Location = new System.Drawing.Point(13, 14);
+            this.ExportSerialized.Location = new System.Drawing.Point(13, 47);
             this.ExportSerialized.Name = "ExportSerialized";
             this.ExportSerialized.Size = new System.Drawing.Size(89, 23);
             this.ExportSerialized.TabIndex = 0;
@@ -49,7 +70,7 @@
             // 
             this.ExporterButton.AutoSize = true;
             this.ExporterButton.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.ExporterButton.Location = new System.Drawing.Point(108, 12);
+            this.ExporterButton.Location = new System.Drawing.Point(108, 45);
             this.ExporterButton.Name = "ExporterButton";
             this.ExporterButton.Size = new System.Drawing.Size(94, 27);
             this.ExporterButton.TabIndex = 1;
@@ -62,7 +83,9 @@
             this.AcceptButton = this.ExporterButton;
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            this.ClientSize = new System.Drawing.Size(214, 48);
+            this.ClientSize = new System.Drawing.Size(214, 81);
+            this.Controls.Add(this.ExportBuild);
+            this.Controls.Add(this.ExportBuildLabel);
             this.Controls.Add(this.ExporterButton);
             this.Controls.Add(this.ExportSerialized);
             this.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
@@ -78,6 +101,8 @@
 
         #endregion
 
+        private System.Windows.Forms.Label ExportBuildLabel;
+        private System.Windows.Forms.ComboBox ExportBuild;
         private System.Windows.Forms.CheckBox ExportSerialized;
         private System.Windows.Forms.Button ExporterButton;
         private System.Windows.Forms.ToolTip ExporterToolTip;

@@ -1,5 +1,6 @@
 ﻿using Binary.Prompt;
 using Binary.Properties;
+using Binary.UI;
 
 using CoreExtensions.Management;
 
@@ -28,8 +29,6 @@ namespace Binary
         private ToolStripMenuItem _fileRenameItem;
         private ToolStripMenuItem _fileCloseItem;
         private ToolStripMenuItem _fileDeleteItem;
-
-        static string m_addGameFileLastDir = null;
 
         #region Setup
 
@@ -188,15 +187,13 @@ namespace Binary
                 AutoUpgradeEnabled = true,
                 CheckFileExists = true,
                 CheckPathExists = true,
-                Filter = "Game Files|*.bin;*.bun;*.lzc|All Files|*.*",
+                Filter = "Game Files|*.bin;*.bun;*.lzc;*.vyl|All Files|*.*",
                 Multiselect = true,
                 Title = "Add Files",
-                InitialDirectory = m_addGameFileLastDir ?? (SaveRedirect.Active ? SaveRedirect.Output : this.Profile.Directory),
             };
 
-            if (dialog.ShowDialog() != DialogResult.OK) return;
-
-            m_addGameFileLastDir = Path.GetDirectoryName(dialog.FileName);
+            var fallback = SaveRedirect.Active ? SaveRedirect.Output : this.Profile.Directory;
+            if (DialogFolders.Show(dialog, nameof(Configurations.FolderAddGameFiles), null, fallback) != DialogResult.OK) return;
             this.OpenGameFiles(dialog.FileNames);
         }
 
@@ -261,7 +258,6 @@ namespace Binary
             {
                 this.LoadTreeView(select);
                 this.ToggleControlsAfterLoad(true);
-                if (Configurations.Default.AutoBackups) this.CreateBackupsForFiles(false);
                 this.WriteLineToEndCommandPrompt(opened.Select(_ => $"new negate {Quote(_.Filename)}"));
                 this.EditorStatusLabel.Text = $"Opened {String.Join(", ", opened.Select(_ => _.Filename))}";
             }
@@ -377,7 +373,7 @@ namespace Binary
                     return false;
                 }
 
-                var result = new SynchronizedDatabase(this.Profile.GameINT, this.Profile.Directory, rel);
+                var result = new SynchronizedDatabase(this.Profile.GameINT, this.Profile.Directory, rel, this.Profile.Build);
                 result.Load();
                 sdb = result;
                 return true;
@@ -405,14 +401,30 @@ namespace Binary
 
             using var br = new BinaryReader(fs);
 
-            if (length >= 4 && Enum.IsDefined(typeof(LZCompressionType), br.ReadInt32())) return true;
+            if (length >= 4)
+            {
+                var magic = br.ReadUInt32();
+
+                // compressed, or compressed in place as NFS World's files are
+                if (Enum.IsDefined(typeof(LZCompressionType), (int)magic) || magic == InPlaceMagic) return true;
+            }
+
+            // NFS World's language files are enciphered: each byte XORed with the one before it, the first with 0x6B
+            var data = length <= (1 << 26) ? ReadAll(fs) : null;
+            if (data != null && IsWorldEnciphered(data)) Decipher(data);
 
             long position = 0;
 
             while (position + 8 <= length)
             {
-                fs.Position = position + 4;
-                var size = br.ReadInt32();
+                int size;
+
+                if (data != null) size = BitConverter.ToInt32(data, (int)position + 4);
+                else
+                {
+                    fs.Position = position + 4;
+                    size = br.ReadInt32();
+                }
 
                 if (size < 0 || position + 8 + size > length)
                 {
@@ -430,6 +442,35 @@ namespace Binary
             }
 
             return true;
+        }
+
+        private const uint InPlaceMagic = 0x66113388;
+
+        private static byte[] ReadAll(FileStream fs)
+        {
+            var data = new byte[fs.Length];
+            fs.Position = 0;
+            int read = 0;
+            while (read < data.Length)
+            {
+                var got = fs.Read(data, read, data.Length - read);
+                if (got <= 0) break;
+                read += got;
+            }
+            return data;
+        }
+
+        private static bool IsWorldEnciphered(byte[] data)
+        {
+            if (data.Length < 8 || Enum.IsDefined(typeof(BinBlockID), BitConverter.ToUInt32(data, 0))) return false;
+            var id = (uint)((data[0] ^ 0x6B) | (data[1] ^ data[0]) << 8 | (data[2] ^ data[1]) << 16 | (data[3] ^ data[2]) << 24);
+            return id == (uint)BinBlockID.STRBlocks || id == (uint)BinBlockID.TPKBlocks;
+        }
+
+        private static void Decipher(byte[] data)
+        {
+            for (int i = data.Length - 1; i > 0; --i) data[i] ^= data[i - 1];
+            data[0] ^= 0x6B;
         }
 
         #endregion

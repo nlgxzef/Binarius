@@ -179,7 +179,7 @@ namespace Binary
             };
 
             if (launcher != null) dialog.FileName = launcher; // already chosen before restarting
-            else if (dialog.ShowDialog() != DialogResult.OK) return;
+            else if (DialogFolders.Show(dialog, nameof(Configurations.FolderIntroLauncher)) != DialogResult.OK) return;
 
             Launch.Deserialize(dialog.FileName, out Launch launch);
 
@@ -197,6 +197,8 @@ namespace Binary
 
             }
 
+            launch.CheckBuild();
+
             using var browser = new FolderBrowserDialog()
             {
                 Description = $"Select Need for Speed: {launch.Game} directory to modify.",
@@ -207,7 +209,7 @@ namespace Binary
 
             if (directory is null)
             {
-                if (browser.ShowDialog() != DialogResult.OK) return;
+                if (DialogFolders.Show(browser, nameof(Configurations.FolderIntroGame)) != DialogResult.OK) return;
                 directory = browser.SelectedPath;
             }
 
@@ -221,7 +223,9 @@ namespace Binary
             if (location != SaveLocation.Result.Continue) return;
 
             launch.CheckEndscript();
-            launch.CheckFiles();
+            // an install goes on without the files the game does not have, if the user agrees
+            var missing = Utils.TakeMissingFiles(launch);
+            if (!Utils.AskMissingFilesForInstall(this, Path.GetFileName(dialog.FileName), launch.Directory, missing)) return;
             launch.LoadLinks();
 
             var endscript = Path.Combine(launch.ThisDir, launch.Endscript);
@@ -255,7 +259,7 @@ namespace Binary
 
             }
 
-            var profile = BaseProfile.NewProfile(launch.GameID, launch.Directory);
+            var profile = BaseProfile.NewProfile(launch.GameID, launch.Directory, launch.Build);
             var exceptions = profile.Load(launch);
 
             if (exceptions.Length > 0)
@@ -434,6 +438,10 @@ namespace Binary
 
         private void AskForGameRun(BaseProfile profile)
         {
+            // Nothing to ask without an executable in the game folder (and for NFS World, which Binarius cannot start)
+            var exe = Utils.GetGameExecutable(profile.GameINT, profile.Build, profile.Directory);
+            if (exe is null) return;
+
             var result = MessageBox.Show("Do you wish to run the game?", "Prompt",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
@@ -443,22 +451,7 @@ namespace Binary
                 try
                 {
 
-                    var path = profile.Directory;
-                    var game = profile.GameINT;
-                    var exe = path;
-
-                    exe += game switch
-                    {
-                        GameINT.Carbon => @"\NFSC.EXE",
-                        GameINT.MostWanted => @"\SPEED.EXE",
-                        GameINT.Prostreet => @"\NFS.EXE",
-                        GameINT.Undercover => @"\NFS.EXE",
-                        GameINT.Underground1 => @"\SPEED.EXE",
-                        GameINT.Underground2 => @"\SPEED2.EXE",
-                        _ => throw new Exception($"Game {game} is an invalid game type")
-                    };
-
-                    Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = path });
+                    Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = profile.Directory });
 
                 }
                 catch (Exception e)

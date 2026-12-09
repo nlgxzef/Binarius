@@ -5,6 +5,7 @@ using Endscript.Enums;
 
 using Nikki.Core;
 using Nikki.Reflection.Abstract;
+using Nikki.Support.Underground2.Framework;
 
 using System;
 using System.IO;
@@ -32,9 +33,6 @@ namespace Binary.Interact
 
             this.BackColor = theme.Colors.MainBackColor;
             this.ForeColor = theme.Colors.MainForeColor;
-            this.OptionsLabelWatermark.ForeColor = theme.Colors.MainForeColor;
-            this.OptionsTextWatermark.BackColor = theme.Colors.TextBoxBackColor;
-            this.OptionsTextWatermark.ForeColor = theme.Colors.TextBoxForeColor;
             this.OptionsButtonOK.BackColor = theme.Colors.ButtonBackColor;
             this.OptionsButtonOK.ForeColor = theme.Colors.ButtonForeColor;
             this.OptionsButtonOK.FlatAppearance.BorderColor = theme.Colors.ButtonFlatColor;
@@ -56,13 +54,15 @@ namespace Binary.Interact
             this.OptionsCheckDisableAdminWarning.ForeColor = theme.Colors.MainForeColor;
             this.OptionsCheckHideEmptyManagers.ForeColor = theme.Colors.MainForeColor;
             this.OptionsCheckFixPalette.ForeColor = theme.Colors.MainForeColor;
+            this.OptionsCheckScriptAddOrUpdate.ForeColor = theme.Colors.MainForeColor;
+            this.OptionsLabelPerfConfigs.ForeColor = theme.Colors.MainForeColor;
+            this.OptionsComboPerfConfigs.BackColor = theme.Colors.TextBoxBackColor;
+            this.OptionsComboPerfConfigs.ForeColor = theme.Colors.TextBoxForeColor;
 
         }
 
         private void LoadOptions()
         {
-            this.OptionsTextWatermark.Text = Configurations.Default.Watermark;
-
             this.OptionsCheckAutoBackups.Checked = Configurations.Default.AutoBackups;
             this.OptionsCheckStartMaximized.Checked = Configurations.Default.StartMaximized;
             this.OptionsCheckSafeSave.Checked = Configurations.Default.SafeSave;
@@ -76,13 +76,16 @@ namespace Binary.Interact
             this.OptionsCheckDisableAdminWarning.Checked = Configurations.Default.DisableAdminWarning;
             this.OptionsCheckHideEmptyManagers.Checked = Configurations.Default.HideEmptyManagers;
             this.OptionsCheckFixPalette.Checked = Configurations.Default.FixPaletteColors;
+            this.OptionsCheckScriptAddOrUpdate.Checked = Configurations.Default.ScriptAddOrUpdate;
+            this.OptionsComboPerfConfigs.SelectedIndex =
+                Enum.TryParse(Configurations.Default.MissingPerformanceConfigs, out PerformanceConfigManager.MissingTableMode mode) && Enum.IsDefined(mode)
+                    ? (int)mode
+                    : (int)PerformanceConfigManager.MissingTableMode.RandomCar;
 
         }
 
         private void SaveOptions()
         {
-            Configurations.Default.Watermark = this.OptionsTextWatermark.Text;
-
             Configurations.Default.AutoBackups = this.OptionsCheckAutoBackups.Checked;
             Configurations.Default.StartMaximized = this.OptionsCheckStartMaximized.Checked;
             Configurations.Default.SafeSave = this.OptionsCheckSafeSave.Checked;
@@ -92,6 +95,9 @@ namespace Binary.Interact
             Configurations.Default.DisableAdminWarning = this.OptionsCheckDisableAdminWarning.Checked;
             Configurations.Default.HideEmptyManagers = this.OptionsCheckHideEmptyManagers.Checked;
             Configurations.Default.FixPaletteColors = this.OptionsCheckFixPalette.Checked;
+            Configurations.Default.ScriptAddOrUpdate = this.OptionsCheckScriptAddOrUpdate.Checked;
+            Configurations.Default.MissingPerformanceConfigs =
+                ((PerformanceConfigManager.MissingTableMode)Math.Max(0, this.OptionsComboPerfConfigs.SelectedIndex)).ToString();
 
             Configurations.Default.Save();
             Utils.ApplySaveSettings();

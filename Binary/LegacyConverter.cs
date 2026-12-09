@@ -2,29 +2,30 @@
 
 using CoreExtensions.Management;
 
+using Endscript.Converters;
 using Endscript.Core;
 
 using Nikki.Core;
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
+
+using AppendMode = Endscript.Converters.CarTypeInfoScriptConverter.AppendMode;
+using Conversions = Endscript.Converters.CarTypeInfoScriptConverter.Conversions;
 
 namespace Binary
 {
     /// <summary>
-    /// Convert Legacy Endscript: rewrites the CarTypeInfo commands of an endscript made with legacy Binary/Nikki for
-    /// Underground 1 or 2. Used from the editor, for the game loaded, and from the intro window, which asks which game.
+    /// Convert Legacy Endscript: rewrites an endscript made with an older Binary/Binarius: the old Underground 1 and 2
+    /// CarTypeInfo fields and the fields Binarius 2.12 renamed, as picked in the options dialog. Used from the editor,
+    /// for the game loaded, and from the intro window, which asks which game.
     /// </summary>
     internal static class LegacyConverter
     {
         private const string Title = "Convert Legacy Endscript";
         private const string ScriptFilter = "Binary/ius Endscript Files|*.end;*.endscript|All Files|*.*";
-
-        /// <summary>
-        /// True if the converter works for this game.
-        /// </summary>
-        public static bool Supports(GameINT game) => game == GameINT.Underground1 || game == GameINT.Underground2;
 
         /// <summary>
         /// Asks for an endscript, converts it and saves the result to a new file.
@@ -41,54 +42,56 @@ namespace Binary
                 Title = Title,
             };
 
-            if (open.ShowDialog(owner) != DialogResult.OK) return;
+            if (Binary.UI.DialogFolders.Show(open, nameof(Binary.Properties.Configurations.FolderConvertOpen), owner) != DialogResult.OK) return;
 
-            var intro = "This converter is built to convert endscripts made with legacy Binary/Nikki to work with Binarius which has the proper CarTypeInfo structure.";
-            const string keep = "Keep mistakes from legacy Binary/Nikki (exact old result)";
-            GameINT chosen;
-            bool keepMistakes;
+            // Scripts pulled in with 'append', to offer converting them too
+            System.Collections.Generic.List<string> appended;
 
-            if (game is null)
+            try
             {
 
-                using var which = new Choice(Title,
-                    intro + Environment.NewLine + Environment.NewLine +
-                    $"Please choose for which game this endscript ({Path.GetFileName(open.FileName)}) is made.",
-                    new[] { "Underground 1", "Underground 2", "Cancel" }, 1, 2, keep, false);
-                which.ShowDialog(owner);
-                if (which.Value < 0 || which.Value > 1) return;
-
-                chosen = which.Value == 0 ? GameINT.Underground1 : GameINT.Underground2;
-                keepMistakes = which.Checked;
+                appended = CarTypeInfoScriptConverter.FindAppendedFiles(open.FileName);
 
             }
-            else
+            catch (Exception ex)
             {
 
-                // The game of the loaded launcher
-                var name = game == GameINT.Underground1 ? "Underground 1" : "Underground 2";
-                using var confirm = new Choice(Title,
-                    intro + Environment.NewLine + Environment.NewLine +
-                    $"{Path.GetFileName(open.FileName)} is converted for {name}, the game of the loaded launcher.",
-                    new[] { "Convert", "Cancel" }, 0, 1, keep, false);
-                confirm.ShowDialog(owner);
-                if (confirm.Value != 0) return;
+                _ = MessageBox.Show(owner, ex.GetLowestMessage(), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
 
-                chosen = game.Value;
-                keepMistakes = confirm.Checked;
+            }
+
+            var folder = Path.GetDirectoryName(Path.GetFullPath(open.FileName));
+            var names = appended.Take(10).Select(f => "- " + Path.GetRelativePath(folder, f)).ToList();
+            if (appended.Count > 10) names.Add($"- and {appended.Count - 10} more");
+
+            GameINT chosen;
+            Conversions what;
+            bool keepMistakes;
+            AppendMode mode;
+
+            using (var options = new LegacyConvert(Title, Path.GetFileName(open.FileName), game, names))
+            {
+
+                if (options.ShowDialog(owner) != DialogResult.OK) return;
+
+                chosen = options.Game;
+                what = options.What;
+                keepMistakes = options.KeepMistakes;
+                mode = options.Mode;
 
             }
 
             using var save = new SaveFileDialog()
             {
                 Filter = open.FilterIndex == 1 ? ScriptFilter : "All Files|*.*",
-                InitialDirectory = Path.GetDirectoryName(open.FileName),
                 FileName = Path.GetFileNameWithoutExtension(open.FileName) + "_converted" + Path.GetExtension(open.FileName),
                 OverwritePrompt = true,
                 Title = "Save Converted Script",
             };
 
-            if (save.ShowDialog(owner) != DialogResult.OK) return;
+            // Next to the script converted until the dialog has a folder of its own
+            if (Binary.UI.DialogFolders.Show(save, nameof(Binary.Properties.Configurations.FolderConvertSave), owner, Path.GetDirectoryName(open.FileName)) != DialogResult.OK) return;
 
             if (String.Equals(Path.GetFullPath(save.FileName), Path.GetFullPath(open.FileName), StringComparison.OrdinalIgnoreCase))
             {
@@ -100,17 +103,45 @@ namespace Binary
             try
             {
 
-                var result = Endscript.Converters.CarTypeInfoScriptConverter.ConvertFile(open.FileName, save.FileName, chosen, keepMistakes);
+                var result = CarTypeInfoScriptConverter.ConvertWithAppends(open.FileName, save.FileName, chosen, what, keepMistakes, mode);
+
+                // The save dialog asked for the converted script itself; ask once for the files of appended scripts
+                var existing = result.Files.Skip(1).Where(f => File.Exists(f.Output)).Select(f => f.Output).ToList();
+
+                if (existing.Count > 0)
+                {
+
+                    using var overwrite = new Choice(Title,
+                        "These converted files exist already:" + Environment.NewLine +
+                        String.Join(Environment.NewLine, existing.Take(10).Select(f => "- " + f)) +
+                        (existing.Count > 10 ? Environment.NewLine + $"- and {existing.Count - 10} more" : "") +
+                        Environment.NewLine + Environment.NewLine + "Overwrite them?",
+                        new[] { "Overwrite", "Cancel" }, 1, 1);
+                    overwrite.ShowDialog(owner);
+                    if (overwrite.Value != 0) return;
+
+                }
+
+                result.Save();
                 var report = Path.ChangeExtension(save.FileName, null) + "_report.txt";
                 SafeSave.Write(report, target => File.WriteAllText(target, result.Report()));
 
                 var text = $"{result.Converted} lines converted, {result.Removed} removed, {result.NeedsReview} to check by hand." +
                     Environment.NewLine + Environment.NewLine + $"Report: {report}";
 
-                if (result.AppendedFiles.Count > 0)
+                if (result.Files.Count > 1)
+                {
+                    text += Environment.NewLine + Environment.NewLine + "Appended scripts saved to:" + Environment.NewLine +
+                        String.Join(Environment.NewLine, result.Files.Skip(1).Take(10).Select(f => "- " + f.Output)) +
+                        (result.Files.Count > 11 ? Environment.NewLine + $"- and {result.Files.Count - 11} more (see the report)" : "");
+                }
+
+                var notConverted = result.AppendedFiles.ToList();
+
+                if (notConverted.Count > 0)
                 {
                     text += Environment.NewLine + Environment.NewLine + "This script appends other files, which were not converted: " +
-                        String.Join(", ", result.AppendedFiles);
+                        String.Join(", ", notConverted);
                 }
 
                 _ = MessageBox.Show(owner, text, Title, MessageBoxButtons.OK,

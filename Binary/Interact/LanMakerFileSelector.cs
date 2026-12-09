@@ -110,13 +110,16 @@ namespace Binary.Interact
         {
             bool expand = false;
 
-            string[] Files = Directory.GetFiles(path, "*.*");
+            string[] Files;
+
+            try { Files = Directory.GetFiles(path, "*.*"); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { return false; } // no access: skipped
             // Loop through them to see files
             foreach (string file in Files)
             {
                 var ext = Path.GetExtension(file).ToLower();
 
-                if (ext == ".bin" || ext == ".bun" || ext == ".lzc") // Add editable files
+                if (ext == ".bin" || ext == ".bun" || ext == ".lzc" || ext == ".vyl") // Add editable files
                 {
                     FileInfo fi = new FileInfo(file);
 
@@ -140,10 +143,17 @@ namespace Binary.Interact
             return expand;
         }
 
-        private void LoadDirectories(string path, TreeNode tn)
+        // Returns true if a file below the folder is ticked
+        private bool LoadDirectories(string path, TreeNode tn)
         {
-            // Get all subdirectories
-            string[] dirs = Directory.GetDirectories(path);
+            bool found = false;
+
+            // Get all subdirectories; a folder that can't be read is skipped
+            string[] dirs;
+
+            try { dirs = Directory.GetDirectories(path); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { return false; }
+
             // Loop through them to see if they have any other subdirectories
             foreach (string d in dirs)
             {
@@ -156,13 +166,16 @@ namespace Binary.Interact
 
                 tn.Nodes.Add(tds);
 
-                this.LoadDirectories(d, tds);
-                bool expand = this.LoadFiles(d, tds);
+                bool expand = this.LoadDirectories(d, tds);
+                expand |= this.LoadFiles(d, tds);
                 if (expand)
                 {
                     tds.Expand();
+                    found = true;
                 }
             }
+
+            return found;
         }
 
         private void LanMakerFileSelector_Load(object sender, EventArgs e)
@@ -183,6 +196,7 @@ namespace Binary.Interact
 
                 // Recursively add directories and files
                 this.LoadDirectories(this.RootPath, root);
+                this.LoadFiles(this.RootPath, root);
                 root.Expand();
                 FileListTreeView.EndUpdate();
             }

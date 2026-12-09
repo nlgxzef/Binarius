@@ -46,6 +46,7 @@ namespace Binary
             this.EMSOptionsCreate = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSOptionsRestore = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSOptionsUnlock = new System.Windows.Forms.ToolStripMenuItem();
+            this.EMSOptionsExtractUnlock = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSOptionsSpeedReflect = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSOptionsToggle = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSOptionsSettings = new System.Windows.Forms.ToolStripMenuItem();
@@ -55,6 +56,7 @@ namespace Binary
             this.EMSScriptingGenerate = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSScriptingClear = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSScriptingConvertCarTypeInfo = new System.Windows.Forms.ToolStripMenuItem();
+            this.EMSToolsCompareInstall = new System.Windows.Forms.ToolStripMenuItem();
             this.EditorMenuStripWindows = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSWindowsRun = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSWindowsOpenDir = new System.Windows.Forms.ToolStripMenuItem();
@@ -192,7 +194,7 @@ namespace Binary
             // 
             // EditorMenuStripTools
             // 
-            this.EditorMenuStripTools.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSToolsHasher, this.EMSToolsRaider, this.EMSToolsSwatcher });
+            this.EditorMenuStripTools.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSToolsHasher, this.EMSToolsRaider, this.EMSToolsSwatcher, this.EMSToolsCompareInstall });
             this.EditorMenuStripTools.Name = "EditorMenuStripTools";
             this.EditorMenuStripTools.Size = new System.Drawing.Size(46, 20);
             this.EditorMenuStripTools.Text = "Tools";
@@ -223,7 +225,7 @@ namespace Binary
             // 
             // EditorMenuStripOptions
             // 
-            this.EditorMenuStripOptions.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSOptionsCreate, this.EMSOptionsRestore, this.EMSOptionsUnlock, this.EMSOptionsSpeedReflect, this.EMSOptionsToggle, this.EMSOptionsSettings });
+            this.EditorMenuStripOptions.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSOptionsCreate, this.EMSOptionsRestore, this.EMSOptionsUnlock, this.EMSOptionsExtractUnlock, this.EMSOptionsSpeedReflect, this.EMSOptionsToggle, this.EMSOptionsSettings });
             this.EditorMenuStripOptions.Name = "EditorMenuStripOptions";
             this.EditorMenuStripOptions.Size = new System.Drawing.Size(61, 20);
             this.EditorMenuStripOptions.Text = "Options";
@@ -252,6 +254,14 @@ namespace Binary
             this.EMSOptionsUnlock.Size = new System.Drawing.Size(247, 22);
             this.EMSOptionsUnlock.Text = "Unlock Files For Modding";
             this.EMSOptionsUnlock.Click += this.EMSOptionsUnlock_Click;
+            // 
+            // EMSOptionsExtractUnlock
+            // 
+            this.EMSOptionsExtractUnlock.Enabled = false;
+            this.EMSOptionsExtractUnlock.Name = "EMSOptionsExtractUnlock";
+            this.EMSOptionsExtractUnlock.Size = new System.Drawing.Size(247, 22);
+            this.EMSOptionsExtractUnlock.Text = "Extract And Unlock Memory Files";
+            this.EMSOptionsExtractUnlock.Click += this.EMSOptionsExtractUnlock_Click;
             // 
             // EMSOptionsSpeedReflect
             // 
@@ -323,6 +333,14 @@ namespace Binary
             this.EMSScriptingConvertCarTypeInfo.Size = new System.Drawing.Size(200, 22);
             this.EMSScriptingConvertCarTypeInfo.Text = "Convert Legacy Endscript...";
             this.EMSScriptingConvertCarTypeInfo.Click += this.EMSScriptingConvertCarTypeInfo_Click;
+            // 
+            // EMSToolsCompareInstall
+            // 
+            this.EMSToolsCompareInstall.Name = "EMSToolsCompareInstall";
+            this.EMSToolsCompareInstall.Size = new System.Drawing.Size(260, 22);
+            this.EMSToolsCompareInstall.Text = "Compare with Another Installation...";
+            this.EMSToolsCompareInstall.ToolTipText = "Compares the open files with another installation of the game, and reports the differences to create a mod.";
+            this.EMSToolsCompareInstall.Click += this.EMSToolsCompareInstall_Click;
             // 
             // EditorMenuStripWindows
             // 
@@ -726,10 +744,12 @@ namespace Binary
 		private System.Windows.Forms.ToolStripMenuItem EMSOptionsCreate;
 		private System.Windows.Forms.ToolStripMenuItem EMSOptionsRestore;
 		private System.Windows.Forms.ToolStripMenuItem EMSOptionsUnlock;
+		private System.Windows.Forms.ToolStripMenuItem EMSOptionsExtractUnlock;
 		private System.Windows.Forms.ToolStripMenuItem EMSScriptingProcess;
 		private System.Windows.Forms.ToolStripMenuItem EMSScriptingGenerate;
 		private System.Windows.Forms.ToolStripMenuItem EMSScriptingClear;
 		private System.Windows.Forms.ToolStripMenuItem EMSScriptingConvertCarTypeInfo;
+		private System.Windows.Forms.ToolStripMenuItem EMSToolsCompareInstall;
 		private System.Windows.Forms.ToolStripMenuItem EMSWindowsNew;
 		private System.Windows.Forms.TextBox EditorCommandPrompt;
 		private System.Windows.Forms.ImageList EditorImageList;

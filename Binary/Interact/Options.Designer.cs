@@ -41,12 +41,13 @@
             this.OptionsCheckKeepTemp = new System.Windows.Forms.CheckBox();
             this.OptionsCheckStartMaximized = new System.Windows.Forms.CheckBox();
             this.OptionsCheckAutoBackups = new System.Windows.Forms.CheckBox();
-            this.OptionsLabelWatermark = new System.Windows.Forms.Label();
-            this.OptionsTextWatermark = new System.Windows.Forms.TextBox();
             this.OptionsButtonCancel = new System.Windows.Forms.Button();
             this.OptionsToolTip = new System.Windows.Forms.ToolTip(this.components);
             this.OptionsCheckHideEmptyManagers = new System.Windows.Forms.CheckBox();
             this.OptionsCheckFixPalette = new System.Windows.Forms.CheckBox();
+            this.OptionsCheckScriptAddOrUpdate = new System.Windows.Forms.CheckBox();
+            this.OptionsLabelPerfConfigs = new System.Windows.Forms.Label();
+            this.OptionsComboPerfConfigs = new System.Windows.Forms.ComboBox();
             this.panel1.SuspendLayout();
             this.SuspendLayout();
             // 
@@ -54,7 +55,7 @@
             // 
             this.OptionsButtonOK.AutoSize = true;
             this.OptionsButtonOK.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.OptionsButtonOK.Location = new System.Drawing.Point(243, 300);
+            this.OptionsButtonOK.Location = new System.Drawing.Point(243, 317);
             this.OptionsButtonOK.Name = "OptionsButtonOK";
             this.OptionsButtonOK.Size = new System.Drawing.Size(112, 35);
             this.OptionsButtonOK.TabIndex = 3;
@@ -65,6 +66,9 @@
             // panel1
             // 
             this.panel1.AutoScroll = true;
+            this.panel1.Controls.Add(this.OptionsComboPerfConfigs);
+            this.panel1.Controls.Add(this.OptionsLabelPerfConfigs);
+            this.panel1.Controls.Add(this.OptionsCheckScriptAddOrUpdate);
             this.panel1.Controls.Add(this.OptionsCheckFixPalette);
             this.panel1.Controls.Add(this.OptionsCheckHideEmptyManagers);
             this.panel1.Controls.Add(this.OptionsCheckDisableAdminWarning);
@@ -76,17 +80,15 @@
             this.panel1.Controls.Add(this.OptionsCheckKeepTemp);
             this.panel1.Controls.Add(this.OptionsCheckStartMaximized);
             this.panel1.Controls.Add(this.OptionsCheckAutoBackups);
-            this.panel1.Controls.Add(this.OptionsLabelWatermark);
-            this.panel1.Controls.Add(this.OptionsTextWatermark);
             this.panel1.Location = new System.Drawing.Point(12, 11);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(461, 283);
+            this.panel1.Size = new System.Drawing.Size(461, 300);
             this.panel1.TabIndex = 4;
             // 
             // OptionsCheckDisableAdminWarning
             // 
             this.OptionsCheckDisableAdminWarning.AutoSize = true;
-            this.OptionsCheckDisableAdminWarning.Location = new System.Drawing.Point(3, 92);
+            this.OptionsCheckDisableAdminWarning.Location = new System.Drawing.Point(3, 53);
             this.OptionsCheckDisableAdminWarning.Name = "OptionsCheckDisableAdminWarning";
             this.OptionsCheckDisableAdminWarning.Size = new System.Drawing.Size(220, 19);
             this.OptionsCheckDisableAdminWarning.TabIndex = 2;
@@ -97,7 +99,7 @@
             // OptionsCheckSafeSave
             //
             this.OptionsCheckSafeSave.AutoSize = true;
-            this.OptionsCheckSafeSave.Location = new System.Drawing.Point(3, 142);
+            this.OptionsCheckSafeSave.Location = new System.Drawing.Point(3, 103);
             this.OptionsCheckSafeSave.Name = "OptionsCheckSafeSave";
             this.OptionsCheckSafeSave.Size = new System.Drawing.Size(247, 19);
             this.OptionsCheckSafeSave.TabIndex = 6;
@@ -109,7 +111,7 @@
             // OptionsLabelTemp
             //
             this.OptionsLabelTemp.AutoSize = true;
-            this.OptionsLabelTemp.Location = new System.Drawing.Point(20, 173);
+            this.OptionsLabelTemp.Location = new System.Drawing.Point(20, 134);
             this.OptionsLabelTemp.Name = "OptionsLabelTemp";
             this.OptionsLabelTemp.Size = new System.Drawing.Size(101, 15);
             this.OptionsLabelTemp.TabIndex = 7;
@@ -119,7 +121,7 @@
             //
             this.OptionsComboTemp.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.OptionsComboTemp.Items.AddRange(new object[] { "Game folder (_BinariusTemp)", "Launcher folder (_BinariusTemp)", "Custom folder" });
-            this.OptionsComboTemp.Location = new System.Drawing.Point(136, 170);
+            this.OptionsComboTemp.Location = new System.Drawing.Point(136, 131);
             this.OptionsComboTemp.Name = "OptionsComboTemp";
             this.OptionsComboTemp.Size = new System.Drawing.Size(322, 23);
             this.OptionsComboTemp.TabIndex = 8;
@@ -128,7 +130,7 @@
             //
             // OptionsTextTempPath
             //
-            this.OptionsTextTempPath.Location = new System.Drawing.Point(136, 201);
+            this.OptionsTextTempPath.Location = new System.Drawing.Point(136, 162);
             this.OptionsTextTempPath.Name = "OptionsTextTempPath";
             this.OptionsTextTempPath.Size = new System.Drawing.Size(232, 23);
             this.OptionsTextTempPath.TabIndex = 9;
@@ -136,7 +138,7 @@
             // OptionsButtonTempBrowse
             //
             this.OptionsButtonTempBrowse.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.OptionsButtonTempBrowse.Location = new System.Drawing.Point(374, 200);
+            this.OptionsButtonTempBrowse.Location = new System.Drawing.Point(374, 161);
             this.OptionsButtonTempBrowse.Name = "OptionsButtonTempBrowse";
             this.OptionsButtonTempBrowse.Size = new System.Drawing.Size(84, 25);
             this.OptionsButtonTempBrowse.TabIndex = 10;
@@ -147,7 +149,7 @@
             // OptionsCheckKeepTemp
             //
             this.OptionsCheckKeepTemp.AutoSize = true;
-            this.OptionsCheckKeepTemp.Location = new System.Drawing.Point(23, 232);
+            this.OptionsCheckKeepTemp.Location = new System.Drawing.Point(23, 193);
             this.OptionsCheckKeepTemp.Name = "OptionsCheckKeepTemp";
             this.OptionsCheckKeepTemp.Size = new System.Drawing.Size(230, 19);
             this.OptionsCheckKeepTemp.TabIndex = 11;
@@ -158,7 +160,7 @@
             // OptionsCheckStartMaximized
             // 
             this.OptionsCheckStartMaximized.AutoSize = true;
-            this.OptionsCheckStartMaximized.Location = new System.Drawing.Point(3, 67);
+            this.OptionsCheckStartMaximized.Location = new System.Drawing.Point(3, 28);
             this.OptionsCheckStartMaximized.Name = "OptionsCheckStartMaximized";
             this.OptionsCheckStartMaximized.Size = new System.Drawing.Size(192, 19);
             this.OptionsCheckStartMaximized.TabIndex = 2;
@@ -169,7 +171,7 @@
             // OptionsCheckAutoBackups
             // 
             this.OptionsCheckAutoBackups.AutoSize = true;
-            this.OptionsCheckAutoBackups.Location = new System.Drawing.Point(3, 42);
+            this.OptionsCheckAutoBackups.Location = new System.Drawing.Point(3, 3);
             this.OptionsCheckAutoBackups.Name = "OptionsCheckAutoBackups";
             this.OptionsCheckAutoBackups.Size = new System.Drawing.Size(179, 19);
             this.OptionsCheckAutoBackups.TabIndex = 2;
@@ -177,28 +179,11 @@
             this.OptionsToolTip.SetToolTip(this.OptionsCheckAutoBackups, "Automatically makes backups of the files modified and saved using Binarius if they didn't get backed up before.\r\nBackup files have .bacc file format.");
             this.OptionsCheckAutoBackups.UseVisualStyleBackColor = true;
             // 
-            // OptionsLabelWatermark
-            // 
-            this.OptionsLabelWatermark.AutoSize = true;
-            this.OptionsLabelWatermark.Location = new System.Drawing.Point(3, 6);
-            this.OptionsLabelWatermark.Name = "OptionsLabelWatermark";
-            this.OptionsLabelWatermark.Size = new System.Drawing.Size(65, 15);
-            this.OptionsLabelWatermark.TabIndex = 1;
-            this.OptionsLabelWatermark.Text = "Watermark";
-            this.OptionsToolTip.SetToolTip(this.OptionsLabelWatermark, "Adds this watermark into the files modified and saved using Binarius.");
-            // 
-            // OptionsTextWatermark
-            // 
-            this.OptionsTextWatermark.Location = new System.Drawing.Point(74, 3);
-            this.OptionsTextWatermark.Name = "OptionsTextWatermark";
-            this.OptionsTextWatermark.Size = new System.Drawing.Size(384, 23);
-            this.OptionsTextWatermark.TabIndex = 0;
-            // 
             // OptionsButtonCancel
             // 
             this.OptionsButtonCancel.AutoSize = true;
             this.OptionsButtonCancel.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.OptionsButtonCancel.Location = new System.Drawing.Point(361, 300);
+            this.OptionsButtonCancel.Location = new System.Drawing.Point(361, 317);
             this.OptionsButtonCancel.Name = "OptionsButtonCancel";
             this.OptionsButtonCancel.Size = new System.Drawing.Size(112, 35);
             this.OptionsButtonCancel.TabIndex = 3;
@@ -209,7 +194,7 @@
             // OptionsCheckHideEmptyManagers
             // 
             this.OptionsCheckHideEmptyManagers.AutoSize = true;
-            this.OptionsCheckHideEmptyManagers.Location = new System.Drawing.Point(3, 117);
+            this.OptionsCheckHideEmptyManagers.Location = new System.Drawing.Point(3, 78);
             this.OptionsCheckHideEmptyManagers.Name = "OptionsCheckHideEmptyManagers";
             this.OptionsCheckHideEmptyManagers.Size = new System.Drawing.Size(143, 19);
             this.OptionsCheckHideEmptyManagers.TabIndex = 2;
@@ -219,7 +204,7 @@
             // OptionsCheckFixPalette
             // 
             this.OptionsCheckFixPalette.AutoSize = true;
-            this.OptionsCheckFixPalette.Location = new System.Drawing.Point(3, 257);
+            this.OptionsCheckFixPalette.Location = new System.Drawing.Point(3, 218);
             this.OptionsCheckFixPalette.Name = "OptionsCheckFixPalette";
             this.OptionsCheckFixPalette.Size = new System.Drawing.Size(300, 19);
             this.OptionsCheckFixPalette.TabIndex = 12;
@@ -227,11 +212,43 @@
             this.OptionsToolTip.SetToolTip(this.OptionsCheckFixPalette, "Swaps red and blue in the palettes of 4 and 8 bit textures when exporting and importing .dds files.\r\nThe game stores palettes as blue, green, red; .dds files as red, green, blue.\r\nOff by default: older versions copied palettes as they are, and .dds files made with them expect that.\r\nCommands written by the Texture Editor get the fix_palette argument while this is on.");
             this.OptionsCheckFixPalette.UseVisualStyleBackColor = true;
             // 
+            // OptionsCheckScriptAddOrUpdate
+            // 
+            this.OptionsCheckScriptAddOrUpdate.AutoSize = true;
+            this.OptionsCheckScriptAddOrUpdate.Location = new System.Drawing.Point(3, 243);
+            this.OptionsCheckScriptAddOrUpdate.Name = "OptionsCheckScriptAddOrUpdate";
+            this.OptionsCheckScriptAddOrUpdate.Size = new System.Drawing.Size(330, 19);
+            this.OptionsCheckScriptAddOrUpdate.TabIndex = 13;
+            this.OptionsCheckScriptAddOrUpdate.Text = "Use add_or_update commands where possible in Script Node";
+            this.OptionsToolTip.SetToolTip(this.OptionsCheckScriptAddOrUpdate, "Script Node writes add_or_replace_texture instead of add_texture, so the script also works where the textures are there already, and add_or_update_string instead of add_string.\r\nCommands that have no add_or_update form (e.g. update_collection, the _inparts commands) are written as before.");
+            this.OptionsCheckScriptAddOrUpdate.UseVisualStyleBackColor = true;
+            //
+            // OptionsLabelPerfConfigs
+            //
+            this.OptionsLabelPerfConfigs.AutoSize = true;
+            this.OptionsLabelPerfConfigs.Location = new System.Drawing.Point(3, 273);
+            this.OptionsLabelPerfConfigs.Name = "OptionsLabelPerfConfigs";
+            this.OptionsLabelPerfConfigs.Size = new System.Drawing.Size(196, 15);
+            this.OptionsLabelPerfConfigs.TabIndex = 14;
+            this.OptionsLabelPerfConfigs.Text = "NFSU2 cars without PerformanceConfigs";
+            this.OptionsToolTip.SetToolTip(this.OptionsLabelPerfConfigs, "What an NFSU2 car without a PerformanceConfig table of its own gets when GlobalB is saved.");
+            //
+            // OptionsComboPerfConfigs
+            //
+            this.OptionsComboPerfConfigs.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.OptionsComboPerfConfigs.FormattingEnabled = true;
+            this.OptionsComboPerfConfigs.Items.AddRange(new object[] { "Random car", "Default car", "Empty", "Roll over", "Ignore" });
+            this.OptionsComboPerfConfigs.Location = new System.Drawing.Point(258, 270);
+            this.OptionsComboPerfConfigs.Name = "OptionsComboPerfConfigs";
+            this.OptionsComboPerfConfigs.Size = new System.Drawing.Size(200, 23);
+            this.OptionsComboPerfConfigs.TabIndex = 15;
+            this.OptionsToolTip.SetToolTip(this.OptionsComboPerfConfigs, "What an NFSU2 car without a PerformanceConfig table of its own gets when GlobalB is saved:\r\nRandom car: a copy of a random racer car's table (default).\r\nDefault car: a copy of the default car's (for example, FOCUS) table.\r\nEmpty: one setup with all stock parts, like any traffic car.\r\nRoll over: the racer cars' tables in turn, starting over after the last racer, like the old NFSU2 Unlimiter.\r\nIgnore: nothing; the tables are saved as they are, like Binarius v2.10.4 and before.\r\nA car that can't get a copy gets the empty table, except with Ignore.\r\nCompare with Another Installation always ignores them.");
+            // 
             // Options
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            this.ClientSize = new System.Drawing.Size(485, 349);
+            this.ClientSize = new System.Drawing.Size(485, 366);
             this.Controls.Add(this.panel1);
             this.Controls.Add(this.OptionsButtonCancel);
             this.Controls.Add(this.OptionsButtonOK);
@@ -254,8 +271,6 @@
         private System.Windows.Forms.Button OptionsButtonOK;
 		private System.Windows.Forms.Panel panel1;
         private System.Windows.Forms.Button OptionsButtonCancel;
-        private System.Windows.Forms.TextBox OptionsTextWatermark;
-        private System.Windows.Forms.Label OptionsLabelWatermark;
         private System.Windows.Forms.CheckBox OptionsCheckDisableAdminWarning;
         private System.Windows.Forms.CheckBox OptionsCheckSafeSave;
         private System.Windows.Forms.Label OptionsLabelTemp;
@@ -268,5 +283,8 @@
         private System.Windows.Forms.ToolTip OptionsToolTip;
         private System.Windows.Forms.CheckBox OptionsCheckHideEmptyManagers;
         private System.Windows.Forms.CheckBox OptionsCheckFixPalette;
+        private System.Windows.Forms.Label OptionsLabelPerfConfigs;
+        private System.Windows.Forms.ComboBox OptionsComboPerfConfigs;
+        private System.Windows.Forms.CheckBox OptionsCheckScriptAddOrUpdate;
     }
 }

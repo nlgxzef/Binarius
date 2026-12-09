@@ -14,6 +14,7 @@ using Nikki.Reflection.Interface;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -36,6 +37,10 @@ namespace Binary
             SafeSave.Location = Enum.TryParse(Configurations.Default.TempLocation, out eTempLocation location)
                 ? location
                 : eTempLocation.Game;
+            Nikki.Support.Underground2.Framework.PerformanceConfigManager.MissingTables =
+                Enum.TryParse(Configurations.Default.MissingPerformanceConfigs, out Nikki.Support.Underground2.Framework.PerformanceConfigManager.MissingTableMode mode) && Enum.IsDefined(mode)
+                    ? mode
+                    : Nikki.Support.Underground2.Framework.PerformanceConfigManager.MissingTableMode.RandomCar;
         }
 
         /// <summary>
@@ -50,6 +55,28 @@ namespace Binary
             using var prompt = new Binary.Prompt.Choice("Endscript Version",
                 $"{script}:" + Environment.NewLine + Environment.NewLine + message + Environment.NewLine + Environment.NewLine +
                 "Do you want to continue anyway?", new[] { "Continue", "Cancel" }, 1, 1);
+            prompt.ShowDialog(owner);
+            return prompt.Value == 0;
+        }
+
+        /// <summary>
+        /// Asks whether to install a mod whose launcher names files the game does not have; the endscript may then not be
+        /// applied completely. Asked as <see cref="AskVersionMismatch"/> asks.
+        /// </summary>
+        /// <param name="owner">Window that owns the question.</param>
+        /// <param name="launcher">File name of the launcher.</param>
+        /// <param name="directory">Game directory the files were looked for in.</param>
+        /// <param name="missing">The files not found.</param>
+        /// <returns>True to continue.</returns>
+        public static bool AskMissingFilesForInstall(IWin32Window owner, string launcher, string directory, List<string> missing)
+        {
+            if (missing.Count == 0) return true;
+
+            using var prompt = new Binary.Prompt.Choice("Missing Files",
+                $"{launcher}:" + Environment.NewLine + Environment.NewLine +
+                $"These files of the launcher are not in {directory}, so the endscript may not get applied completely:" +
+                Environment.NewLine + Environment.NewLine + String.Join(Environment.NewLine, missing) + Environment.NewLine +
+                Environment.NewLine + "Do you want to continue anyway?", new[] { "Continue", "Cancel" }, 1, 1);
             prompt.ShowDialog(owner);
             return prompt.Value == 0;
         }
@@ -122,6 +149,50 @@ namespace Binary
             }
         }
 
+        /// <summary>
+        /// Finds the executable of a game in its folder. The game folder does not need one: end scripts load and
+        /// run without it, and only starting the game does.
+        /// </summary>
+        /// <param name="game">Game of the folder.</param>
+        /// <param name="build">Build of the game, such as Arcade for NFS Carbon.</param>
+        /// <param name="directory">Game folder.</param>
+        /// <returns>Full path of the executable; null if the folder does not have it, and for NFS World, which
+        /// needs a server, a token and more on its command line, so Binarius cannot start it.</returns>
+        public static string GetGameExecutable(GameINT game, string build, string directory)
+        {
+            if (String.IsNullOrEmpty(directory)) return null;
+
+            var name = game switch
+            {
+                GameINT.Carbon => build == "Arcade" ? "CarbonRelease.exe" : "NFSC.EXE",
+                GameINT.MostWanted => "SPEED.EXE",
+                GameINT.Prostreet => "NFS.EXE",
+                GameINT.Undercover => "NFS.EXE",
+                GameINT.Underground1 => "SPEED.EXE",
+                GameINT.Underground2 => "SPEED2.EXE",
+                _ => null
+            };
+
+            if (name is null) return null;
+
+            var path = Path.Combine(directory, name);
+            return File.Exists(path) ? path : null;
+        }
+
+        /// <summary>
+        /// The build of a game whose executable a folder has. The other builds are tried before the default one,
+        /// as another build's folder can have the default build's executable too (the Arcade release of NFS Carbon
+        /// has NFSC.EXE).
+        /// </summary>
+        /// <param name="game">Game.</param>
+        /// <param name="directory">Game folder.</param>
+        /// <returns>Name of the build; null if the folder has no executable of the game.</returns>
+        public static string GuessBuild(GameINT game, string directory)
+        {
+            if (String.IsNullOrEmpty(directory)) return null;
+            return GameBuilds.Of(game).Reverse().FirstOrDefault(build => GetGameExecutable(game, build, directory) != null);
+        }
+
         public static bool IsNullOrComment(this string value) => String.IsNullOrWhiteSpace(value) || value.StartsWith("//") || value.StartsWith("#");
 
         public static void SendLog()
@@ -138,6 +209,60 @@ namespace Binary
                 Console.WriteLine(e.GetLowestMessage());
 
             }
+        }
+
+        /// <summary>
+        /// Takes the files that are not in the game directory out of the launcher's list, so the others can be loaded.
+        /// </summary>
+        /// <returns>The files taken out, as the launcher names them.</returns>
+        public static List<string> TakeMissingFiles(Launch launch)
+        {
+            var missing = launch.GetMissingFiles();
+            launch.Files.RemoveAll(missing.Contains);
+            return missing;
+        }
+
+        /// <summary>
+        /// Tells which files of the launcher were not found and were not loaded, and removes them from the launcher file
+        /// if the user agrees.
+        /// </summary>
+        public static void OfferRemoveMissingFiles(IWin32Window owner, string launcher, string directory, List<string> missing)
+        {
+            if (missing.Count == 0) return;
+
+            var list = String.Join(Environment.NewLine, missing);
+            var result = MessageBox.Show(owner,
+                $"These files of the launcher are not in {directory}, so they were not loaded:{Environment.NewLine}{Environment.NewLine}" +
+                $"{list}{Environment.NewLine}{Environment.NewLine}Remove them from the launcher?",
+                "Missing Files", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+
+            if (result != DialogResult.Yes) return;
+
+            try
+            {
+
+                RemoveFilesFromLauncher(launcher, missing);
+
+            }
+            catch (Exception ex)
+            {
+
+                MessageBox.Show(owner, $"The launcher {launcher} could not be updated: {ex.GetLowestMessage()}", "Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+            }
+        }
+
+        /// <summary>
+        /// Removes files from a launcher file's list and saves it; nothing is written when none of them is listed.
+        /// </summary>
+        /// <returns>How many entries were removed.</returns>
+        public static int RemoveFilesFromLauncher(string launcher, List<string> files)
+        {
+            Launch.Deserialize(launcher, out var launch);
+            var removed = launch.Files.RemoveAll(_ => files.Exists(f => String.Equals(f, _, StringComparison.OrdinalIgnoreCase)));
+            if (removed > 0) Launch.Serialize(launcher, launch);
+            return removed;
         }
 
         public static Launch GenerateSample() =>

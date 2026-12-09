@@ -43,6 +43,8 @@
             this.TexEditorToolsStrip = new System.Windows.Forms.ToolStripMenuItem();
             this.TexEditorHasherItem = new System.Windows.Forms.ToolStripMenuItem();
             this.TexEditorRaiderItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.TexEditorAnimationsItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.TexEditorTexturePagesItem = new System.Windows.Forms.ToolStripMenuItem();
             this.splitContainer1 = new System.Windows.Forms.SplitContainer();
             this.splitContainer2 = new System.Windows.Forms.SplitContainer();
             this.TexEditorListView = new System.Windows.Forms.ListView();
@@ -159,7 +161,7 @@
             // 
             // TexEditorToolsStrip
             // 
-            this.TexEditorToolsStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.TexEditorHasherItem, this.TexEditorRaiderItem });
+            this.TexEditorToolsStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.TexEditorAnimationsItem, this.TexEditorTexturePagesItem, this.TexEditorHasherItem, this.TexEditorRaiderItem });
             this.TexEditorToolsStrip.Name = "TexEditorToolsStrip";
             this.TexEditorToolsStrip.Size = new System.Drawing.Size(46, 20);
             this.TexEditorToolsStrip.Text = "Tools";
@@ -179,6 +181,22 @@
             this.TexEditorRaiderItem.Size = new System.Drawing.Size(150, 22);
             this.TexEditorRaiderItem.Text = "Raider";
             this.TexEditorRaiderItem.Click += this.TexEditorRaiderItem_Click;
+            // 
+            // TexEditorAnimationsItem
+            // 
+            this.TexEditorAnimationsItem.Name = "TexEditorAnimationsItem";
+            this.TexEditorAnimationsItem.ShortcutKeys = System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.A;
+            this.TexEditorAnimationsItem.Size = new System.Drawing.Size(200, 22);
+            this.TexEditorAnimationsItem.Text = "Animations";
+            this.TexEditorAnimationsItem.Click += this.TexEditorAnimationsItem_Click;
+            // 
+            // TexEditorTexturePagesItem
+            // 
+            this.TexEditorTexturePagesItem.Name = "TexEditorTexturePagesItem";
+            this.TexEditorTexturePagesItem.ShortcutKeys = System.Windows.Forms.Keys.Alt | System.Windows.Forms.Keys.P;
+            this.TexEditorTexturePagesItem.Size = new System.Drawing.Size(200, 22);
+            this.TexEditorTexturePagesItem.Text = "Texture Pages";
+            this.TexEditorTexturePagesItem.Click += this.TexEditorTexturePagesItem_Click;
             // 
             // splitContainer1
             // 
@@ -360,6 +378,8 @@
 		private System.Windows.Forms.ToolStripMenuItem TexEditorImportFromItem;
 		private System.Windows.Forms.ToolStripMenuItem TexEditorFindReplaceItem;
 		private System.Windows.Forms.ToolStripMenuItem TexEditorToolsStrip;
+		private System.Windows.Forms.ToolStripMenuItem TexEditorAnimationsItem;
+		private System.Windows.Forms.ToolStripMenuItem TexEditorTexturePagesItem;
 		private System.Windows.Forms.ToolStripMenuItem TexEditorHasherItem;
 		private System.Windows.Forms.ToolStripMenuItem TexEditorRaiderItem;
 		private System.Windows.Forms.ColumnHeader ColumnIndex;

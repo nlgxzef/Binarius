@@ -11,6 +11,7 @@ using Binary.Tools;
 using Binary.Prompt;
 using Binary.Interact;
 using Binary.Properties;
+using Binary.UI;
 using Nikki.Utils;
 using Nikki.Utils.EA;
 using Nikki.Reflection.Enum;
@@ -33,6 +34,16 @@ namespace Binary.UI
 		public List<string> Commands { get; }
 		private int _last_column_clicked = -1;
 
+		private readonly ToolStripMenuItem TexEditorScriptTextureItem;
+		private readonly ToolStripMenuItem TexEditorScriptAllItem;
+
+		// Image of the texture shown, with its colors and alpha as stored, and the texture; shown as the View menu says
+		private Image _source;
+		private Texture _shown;
+
+		// Whether scripting textures also exports them, as last chosen
+		private static bool s_scriptExport = false;
+
         private Color HighlightColor { get; set; }
 
         public TextureEditor(TPKBlock tpk, string path)
@@ -48,6 +59,23 @@ namespace Binary.UI
 			this.TexEditorImage.Width = this.panel1.Width;
 			this.TexEditorImage.Height = this.panel1.Height;
 			this.TexEditorListView.Columns[^1].Width = -2;
+
+			this.TexEditorScriptTextureItem = new ToolStripMenuItem("Script Texture", null, this.TexEditorScriptTextureItem_Click)
+			{
+				ToolTipText = "Writes the lines that set every field of this texture; with the texture exported, also the line that adds it from the .dds file.",
+			};
+			this.TexEditorScriptAllItem = new ToolStripMenuItem("Script All Textures", null, this.TexEditorScriptAllItem_Click)
+			{
+				ToolTipText = "Writes the lines that set every field of every texture; with the textures exported, also the lines that add them from the .dds files.",
+			};
+			this.TexEditorTexturesStrip.DropDownItems.AddRange(new ToolStripItem[]
+			{
+				new ToolStripSeparator(), this.TexEditorScriptTextureItem, this.TexEditorScriptAllItem,
+			});
+
+			Theme.Deserialize(Theme.GetThemeFile(), out var theme);
+			this.TexEditorMenuStrip.Items.Add(TextureAlphaView.CreateMenu(theme, this.ShowTexture));
+
 			this.ToggleTheme();
 			this.LoadListView();
 			this.ToggleMenuStripControls();
@@ -122,6 +150,20 @@ namespace Binary.UI
 			this.TexEditorRemoveTextureItem.ForeColor = theme.Colors.MenuItemForeColor;
 			this.TexEditorReplaceTextureItem.BackColor = theme.Colors.MenuItemBackColor;
 			this.TexEditorReplaceTextureItem.ForeColor = theme.Colors.MenuItemForeColor;
+			this.TexEditorAnimationsItem.BackColor = theme.Colors.MenuItemBackColor;
+			this.TexEditorAnimationsItem.ForeColor = theme.Colors.MenuItemForeColor;
+			this.TexEditorTexturePagesItem.BackColor = theme.Colors.MenuItemBackColor;
+			this.TexEditorTexturePagesItem.ForeColor = theme.Colors.MenuItemForeColor;
+			this.TexEditorScriptTextureItem.BackColor = theme.Colors.MenuItemBackColor;
+			this.TexEditorScriptTextureItem.ForeColor = theme.Colors.MenuItemForeColor;
+			this.TexEditorScriptAllItem.BackColor = theme.Colors.MenuItemBackColor;
+			this.TexEditorScriptAllItem.ForeColor = theme.Colors.MenuItemForeColor;
+
+			foreach (var separator in this.TexEditorTexturesStrip.DropDownItems.OfType<ToolStripSeparator>())
+			{
+				separator.BackColor = theme.Colors.MenuItemBackColor;
+				separator.ForeColor = theme.Colors.MenuItemForeColor;
+			}
 
             // Highlight color
             this.HighlightColor = theme.DarkTheme
@@ -186,6 +228,7 @@ namespace Binary.UI
 				this.TexEditorCopyTextureItem.Enabled = false;
 				this.TexEditorReplaceTextureItem.Enabled = false;
 				this.TexEditorExportTextureItem.Enabled = false;
+				this.TexEditorScriptTextureItem.Enabled = false;
 
 			}
 			else
@@ -195,6 +238,7 @@ namespace Binary.UI
 				this.TexEditorCopyTextureItem.Enabled = true;
 				this.TexEditorReplaceTextureItem.Enabled = true;
 				this.TexEditorExportTextureItem.Enabled = true;
+				this.TexEditorScriptTextureItem.Enabled = true;
 
 			}
 		}
@@ -216,6 +260,24 @@ namespace Binary.UI
 				disposer.Dispose();
 
 			}
+
+			this._source?.Dispose();
+			this._source = null;
+			this._shown = null;
+		}
+
+		// Shows the image of the texture selected as the View menu says
+		private void ShowTexture()
+		{
+			if (this._source is null) return;
+
+			var image = TextureAlphaView.Apply(this._source, this._shown);
+			var old = this.TexEditorImage.Image;
+
+			this.TexEditorImage.BorderStyle = BorderStyle.None;
+			this.TexEditorImage.Image = image;
+			this.TexEditorImage.BorderStyle = BorderStyle.FixedSingle;
+			old?.Dispose();
 		}
 
 		#endregion
@@ -224,7 +286,7 @@ namespace Binary.UI
 
 		private void TexEditorAddTextureItem_Click(object sender, EventArgs e)
 		{
-			if (this.AddTextureDialog.ShowDialog() == DialogResult.OK)
+			if (DialogFolders.Show(this.AddTextureDialog, nameof(Configurations.FolderTextureAdd)) == DialogResult.OK)
 			{
 
 				var fix = Configurations.Default.FixPaletteColors;
@@ -350,7 +412,7 @@ namespace Binary.UI
 
 		private void TexEditorReplaceTextureItem_Click(object sender, EventArgs e)
 		{
-			this.ReplaceTextureDialog.ShowDialog();
+			DialogFolders.Show(this.ReplaceTextureDialog, nameof(Configurations.FolderTextureReplace));
 		}
 
 		private void TexEditorExportTextureItem_Click(object sender, EventArgs e)
@@ -367,7 +429,7 @@ namespace Binary.UI
 			this.ExportTextureDialog.Filter = FilterExt;
 			this.ExportTextureDialog.FileName = texture.CollectionName;
 
-			if (this.ExportTextureDialog.ShowDialog() == DialogResult.OK)
+			if (DialogFolders.Show(this.ExportTextureDialog, nameof(Configurations.FolderTextureExport)) == DialogResult.OK)
 			{
 
 				try
@@ -415,7 +477,7 @@ namespace Binary.UI
 				ShowNewFolderButton = true,
 			};
 
-			if (browser.ShowDialog() == DialogResult.OK)
+			if (DialogFolders.Show(browser, nameof(Configurations.FolderTextureExportAll)) == DialogResult.OK)
 			{
 
 				// Asked once, if any texture has a palette
@@ -471,7 +533,7 @@ namespace Binary.UI
 					ShowNewFolderButton = false,
 				};
 
-				if (browser.ShowDialog() == DialogResult.OK)
+				if (DialogFolders.Show(browser, nameof(Configurations.FolderTextureImportFrom)) == DialogResult.OK)
 				{
 
 					var fix = Configurations.Default.FixPaletteColors;
@@ -601,6 +663,72 @@ namespace Binary.UI
 
 		#region List View
 
+		// Asks whether the textures are exported too; false if scripting was cancelled
+		private bool AskScriptExport(string text)
+		{
+			using var choice = new Choice("Script Textures", text, new[] { "Script", "Cancel" }, 0, 1,
+				"Also export as .dds files, and add the textures from them", s_scriptExport);
+
+			if (choice.ShowDialog(this) != DialogResult.OK || choice.Value != 0) return false;
+			s_scriptExport = choice.Checked;
+			return true;
+		}
+
+		private void TexEditorScriptTextureItem_Click(object sender, EventArgs e)
+		{
+			var texture = this.TPK.FindTexture(this.GetSelectedKey(), KeyType.BINKEY);
+			if (texture is null) return;
+
+			if (!this.AskScriptExport($"Write the lines of texture {texture.CollectionName}?")) return;
+
+			if (s_scriptExport) this.SaveTextureScript(texture.CollectionName, new[] { texture });
+			else this.Commands.AddRange(TPKPartsCommands.TextureFieldLines(this._tpkpath, texture));
+		}
+
+		private void TexEditorScriptAllItem_Click(object sender, EventArgs e)
+		{
+			if (!this.AskScriptExport($"Write the lines of all {this.TPK.Textures.Count:N0} textures?")) return;
+
+			if (s_scriptExport)
+			{
+				this.SaveTextureScript(this.TPK.CollectionName, this.TPK.Textures);
+				return;
+			}
+
+			foreach (var texture in this.TPK.Textures) this.Commands.AddRange(TPKPartsCommands.TextureFieldLines(this._tpkpath, texture));
+		}
+
+		// Exported textures go with their lines to an .endscript file and a folder beside it, as in Script Node:
+		// texture commands read files and run only in scripts
+		private void SaveTextureScript(string name, IEnumerable<Texture> textures)
+		{
+			try
+			{
+
+				var message = TPKPartsCommands.SaveTextureScript(this, this._tpkpath, name, textures, new List<string>());
+				if (message != null) MessageBox.Show(this, message, "Info", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+			}
+			catch (Exception ex)
+			{
+
+				MessageBox.Show(this, ex.GetLowestMessage(), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+			}
+		}
+
+		private void TexEditorAnimationsItem_Click(object sender, EventArgs e)
+		{
+			using var editor = new AnimationEditor(this.TPK, this._tpkpath, this.Commands);
+			_ = editor.ShowDialog(this);
+		}
+
+		private void TexEditorTexturePagesItem_Click(object sender, EventArgs e)
+		{
+			using var editor = new TexturePageEditor(this.TPK, this._tpkpath, this.Commands);
+			_ = editor.ShowDialog(this);
+		}
+
 		private void TexEditorListView_SelectedIndexChanged(object sender, EventArgs e)
 		{
 			if (this.TexEditorListView.SelectedItems.Count == 0)
@@ -636,9 +764,10 @@ namespace Binary.UI
 
 				this.DisposeImage();
 
-				this.TexEditorImage.BorderStyle = BorderStyle.None;
-				this.TexEditorImage.Image = Image.FromStream(ms);
-				this.TexEditorImage.BorderStyle = BorderStyle.FixedSingle;
+				ms.Position = 0;
+				using (var loaded = Image.FromStream(ms)) this._source = new Bitmap(loaded);
+				this._shown = texture;
+				this.ShowTexture();
 				this.panel1.AutoScroll = true;
 
 			}
@@ -747,6 +876,13 @@ namespace Binary.UI
 			{
 
 				this.TexEditorPropertyGrid.Refresh();
+
+			}
+			else if (e.ChangedItem.Label == nameof(Texture.AlphaUsageType) ||
+				e.ChangedItem.Label == nameof(Texture.AlphaBlendType))
+			{
+
+				this.ShowTexture();
 
 			}
 			else if (e.ChangedItem.Label == nameof(Texture.CollectionName))

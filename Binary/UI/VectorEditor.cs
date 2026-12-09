@@ -231,7 +231,7 @@ namespace Binary.UI
                 Title = "Import .svg File",
             };
 
-            if (browser.ShowDialog() == DialogResult.OK)
+            if (DialogFolders.Show(browser, nameof(Binary.Properties.Configurations.FolderVectorImport)) == DialogResult.OK)
             {
 
 #if !DEBUG
@@ -304,7 +304,7 @@ namespace Binary.UI
                     Title = "Export .svg File",
                 };
 
-                if (dialog.ShowDialog() == DialogResult.OK)
+                if (DialogFolders.Show(dialog, nameof(Binary.Properties.Configurations.FolderVectorExport)) == DialogResult.OK)
                 {
 
                     try

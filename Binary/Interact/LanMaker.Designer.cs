@@ -42,6 +42,10 @@
             this.LanMakerButtonSelectLauncher = new System.Windows.Forms.Button();
             this.label4 = new System.Windows.Forms.Label();
             this.LanMakerTextBoxEndScriptFile = new System.Windows.Forms.TextBox();
+            this.LanMakerBuild = new System.Windows.Forms.ComboBox();
+            this.label5 = new System.Windows.Forms.Label();
+            this.LanMakerStatus = new System.Windows.Forms.Label();
+            this.LanMakerButtonSaveTemplate = new System.Windows.Forms.Button();
             this.SuspendLayout();
             // 
             // LanMakerUsage
@@ -70,7 +74,7 @@
             this.LanMakerGame.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.LanMakerGame.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.LanMakerGame.FormattingEnabled = true;
-            this.LanMakerGame.Items.AddRange(new object[] { "Carbon", "MostWanted", "Prostreet", "Undercover", "Underground1", "Underground2" });
+            this.LanMakerGame.Items.AddRange(new object[] { "Carbon", "MostWanted", "Prostreet", "Undercover", "Underground1", "Underground2", "World" });
             this.LanMakerGame.Location = new System.Drawing.Point(359, 43);
             this.LanMakerGame.Name = "LanMakerGame";
             this.LanMakerGame.Size = new System.Drawing.Size(220, 23);
@@ -103,7 +107,7 @@
             this.LanMakerButtonSave.AutoSize = true;
             this.LanMakerButtonSave.Enabled = false;
             this.LanMakerButtonSave.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.LanMakerButtonSave.Location = new System.Drawing.Point(588, 137);
+            this.LanMakerButtonSave.Location = new System.Drawing.Point(588, 167);
             this.LanMakerButtonSave.Name = "LanMakerButtonSave";
             this.LanMakerButtonSave.Size = new System.Drawing.Size(111, 27);
             this.LanMakerButtonSave.TabIndex = 6;
@@ -119,6 +123,7 @@
             this.LanMakerTextBoxDir.Size = new System.Drawing.Size(507, 23);
             this.LanMakerTextBoxDir.TabIndex = 8;
             this.LanMakerTextBoxDir.TextChanged += this.LanMakerTextBoxDir_TextChanged;
+            this.LanMakerTextBoxDir.Leave += this.LanMakerTextBoxDir_Leave;
             // 
             // label3
             // 
@@ -133,7 +138,7 @@
             // 
             this.LanMakerButtonHelp.AutoSize = true;
             this.LanMakerButtonHelp.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.LanMakerButtonHelp.Location = new System.Drawing.Point(588, 91);
+            this.LanMakerButtonHelp.Location = new System.Drawing.Point(588, 121);
             this.LanMakerButtonHelp.Name = "LanMakerButtonHelp";
             this.LanMakerButtonHelp.Size = new System.Drawing.Size(111, 27);
             this.LanMakerButtonHelp.TabIndex = 6;
@@ -146,7 +151,7 @@
             this.LanMakerButtonSelectFiles.AutoSize = true;
             this.LanMakerButtonSelectFiles.Enabled = false;
             this.LanMakerButtonSelectFiles.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.LanMakerButtonSelectFiles.Location = new System.Drawing.Point(12, 137);
+            this.LanMakerButtonSelectFiles.Location = new System.Drawing.Point(12, 167);
             this.LanMakerButtonSelectFiles.Name = "LanMakerButtonSelectFiles";
             this.LanMakerButtonSelectFiles.Size = new System.Drawing.Size(111, 27);
             this.LanMakerButtonSelectFiles.TabIndex = 6;
@@ -169,7 +174,7 @@
             // label4
             // 
             this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(8, 95);
+            this.label4.Location = new System.Drawing.Point(8, 125);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(59, 15);
             this.label4.TabIndex = 5;
@@ -178,7 +183,7 @@
             // LanMakerTextBoxEndScriptFile
             // 
             this.LanMakerTextBoxEndScriptFile.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
-            this.LanMakerTextBoxEndScriptFile.Location = new System.Drawing.Point(74, 91);
+            this.LanMakerTextBoxEndScriptFile.Location = new System.Drawing.Point(74, 121);
             this.LanMakerTextBoxEndScriptFile.Name = "LanMakerTextBoxEndScriptFile";
             this.LanMakerTextBoxEndScriptFile.Size = new System.Drawing.Size(507, 23);
             this.LanMakerTextBoxEndScriptFile.TabIndex = 8;
@@ -186,9 +191,46 @@
             // 
             // LanMaker
             // 
+            this.LanMakerBuild.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.LanMakerBuild.Enabled = false;
+            this.LanMakerBuild.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.LanMakerBuild.FormattingEnabled = true;
+            this.LanMakerBuild.Location = new System.Drawing.Point(359, 74);
+            this.LanMakerBuild.Name = "LanMakerBuild";
+            this.LanMakerBuild.Size = new System.Drawing.Size(220, 23);
+            this.LanMakerBuild.TabIndex = 7;
+            this.LanMakerBuild.SelectionChangeCommitted += this.LanMakerBuild_SelectionChangeCommitted;
+            this.label5.AutoSize = true;
+            this.label5.Location = new System.Drawing.Point(319, 77);
+            this.label5.Name = "label5";
+            this.label5.Size = new System.Drawing.Size(34, 15);
+            this.label5.TabIndex = 5;
+            this.label5.Text = "Build";
+            // 
+            // LanMakerStatus
+            // 
+            this.LanMakerStatus.AutoEllipsis = true;
+            this.LanMakerStatus.Location = new System.Drawing.Point(12, 148);
+            this.LanMakerStatus.Name = "LanMakerStatus";
+            this.LanMakerStatus.Size = new System.Drawing.Size(569, 15);
+            this.LanMakerStatus.TabIndex = 10;
+            this.LanMakerStatus.Text = "Choose the game folder.";
+            // 
+            // LanMakerButtonSaveTemplate
+            // 
+            this.LanMakerButtonSaveTemplate.AutoSize = true;
+            this.LanMakerButtonSaveTemplate.Enabled = false;
+            this.LanMakerButtonSaveTemplate.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.LanMakerButtonSaveTemplate.Location = new System.Drawing.Point(129, 167);
+            this.LanMakerButtonSaveTemplate.Name = "LanMakerButtonSaveTemplate";
+            this.LanMakerButtonSaveTemplate.Size = new System.Drawing.Size(140, 27);
+            this.LanMakerButtonSaveTemplate.TabIndex = 6;
+            this.LanMakerButtonSaveTemplate.Text = "Save as Template...";
+            this.LanMakerButtonSaveTemplate.UseVisualStyleBackColor = true;
+            this.LanMakerButtonSaveTemplate.Click += this.LanMakerButtonSaveTemplate_Click;
             this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
-            this.ClientSize = new System.Drawing.Size(712, 178);
+            this.ClientSize = new System.Drawing.Size(712, 208);
             this.Controls.Add(this.LanMakerButtonHelp);
             this.Controls.Add(this.label3);
             this.Controls.Add(this.LanMakerTextBoxEndScriptFile);
@@ -202,6 +244,10 @@
             this.Controls.Add(this.LanMakerGame);
             this.Controls.Add(this.label1);
             this.Controls.Add(this.LanMakerUsage);
+            this.Controls.Add(this.label5);
+            this.Controls.Add(this.LanMakerBuild);
+            this.Controls.Add(this.LanMakerStatus);
+            this.Controls.Add(this.LanMakerButtonSaveTemplate);
             this.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.Icon = (System.Drawing.Icon)resources.GetObject("$this.Icon");
@@ -228,5 +274,9 @@
         private System.Windows.Forms.Button LanMakerButtonSelectLauncher;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.TextBox LanMakerTextBoxEndScriptFile;
+        private System.Windows.Forms.ComboBox LanMakerBuild;
+        private System.Windows.Forms.Label label5;
+        private System.Windows.Forms.Label LanMakerStatus;
+        private System.Windows.Forms.Button LanMakerButtonSaveTemplate;
     }
 }

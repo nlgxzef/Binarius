@@ -54,10 +54,23 @@ namespace Binary
             this._openforms = new List<Form>();
             this.InitializeComponent();
             this.InitializeFileFeatures();
-            this.EMSScriptingConvertCarTypeInfo.Enabled = false; // until an Underground 1 or 2 launcher is loaded
+            this.EMSScriptingConvertCarTypeInfo.Enabled = false; // until a launcher is loaded
+            this.EMSToolsCompareInstall.Enabled = false;
             this.splitContainer2.FixedPanel = FixedPanel.Panel1;
             this.ToggleTheme();
             this.Text = $"Binarius - v{this.ProductVersion}";
+
+            // The '...' button of animations, frames and texture pages in the grid opens their editors
+            TPKPartsGrid.Register();
+            TPKPartsGrid.CurrentTPK = () => this.EditorPropertyGrid.SelectedObject as TPKBlock;
+            TPKPartsGrid.CurrentPath = this.GetCurrentSeparatedPath;
+            TPKPartsGrid.Write = lines =>
+            {
+                if (lines.Count == 0) return;
+                this.WriteLineToEndCommandPrompt(lines);
+                this._edited = true;
+                this.BeginInvoke(new Action(() => this.EditorPropertyGrid.Refresh()));
+            };
         }
 
         #region Theme
@@ -131,6 +144,8 @@ namespace Binary
             this.EMSOptionsRestore.ForeColor = theme.Colors.MenuItemForeColor;
             this.EMSOptionsUnlock.BackColor = theme.Colors.MenuItemBackColor;
             this.EMSOptionsUnlock.ForeColor = theme.Colors.MenuItemForeColor;
+            this.EMSOptionsExtractUnlock.BackColor = theme.Colors.MenuItemBackColor;
+            this.EMSOptionsExtractUnlock.ForeColor = theme.Colors.MenuItemForeColor;
             this.EMSOptionsSpeedReflect.BackColor = theme.Colors.MenuItemBackColor;
             this.EMSOptionsSpeedReflect.ForeColor = theme.Colors.MenuItemForeColor;
             this.EMSOptionsToggle.BackColor = theme.Colors.MenuItemBackColor;
@@ -147,6 +162,8 @@ namespace Binary
             this.EMSScriptingClear.ForeColor = theme.Colors.MenuItemForeColor;
             this.EMSScriptingConvertCarTypeInfo.BackColor = theme.Colors.MenuItemBackColor;
             this.EMSScriptingConvertCarTypeInfo.ForeColor = theme.Colors.MenuItemForeColor;
+            this.EMSToolsCompareInstall.BackColor = theme.Colors.MenuItemBackColor;
+            this.EMSToolsCompareInstall.ForeColor = theme.Colors.MenuItemForeColor;
             this.EMSWindowsRun.BackColor = theme.Colors.MenuItemBackColor;
             this.EMSWindowsRun.ForeColor = theme.Colors.MenuItemForeColor;
             this.EMSWindowsOpenDir.BackColor = theme.Colors.MenuItemBackColor;
@@ -218,6 +235,16 @@ namespace Binary
 
         #region Manage Controls
 
+        // With automatic backups on, a file without a backup gets one right before it is first saved over
+        private static void BackupBeforeSave(SynchronizedDatabase sdb)
+        {
+            if (!Configurations.Default.AutoBackups || SaveRedirect.Active) return; // redirected: the game files stay as they are
+
+            var from = sdb.FullPath;
+            var to = from + ".bacc";
+            if (File.Exists(from) && !File.Exists(to)) SafeSave.Copy(from, to);
+        }
+
         private void CreateBackupsForFiles(bool forced)
         {
             if (!forced && SaveRedirect.Active) return; // the game files stay as they are, so they are the backups
@@ -281,12 +308,16 @@ namespace Binary
             this.EMSOptionsCreate.Enabled = enable;
             this.EMSOptionsRestore.Enabled = enable;
             this.EMSOptionsUnlock.Enabled = enable;
+            this.EMSOptionsExtractUnlock.Enabled = enable;
             this.EMSOptionsSpeedReflect.Enabled = enable;
-            this.EMSWindowsRun.Enabled = enable;
+            // Grayed out when the game folder has no executable to start (and for NFS World, which Binarius cannot start)
+            this.EMSWindowsRun.Enabled = enable && this.Profile?.Count > 0 &&
+                Utils.GetGameExecutable(this.Profile.GameINT, this.Profile.Build, this.Profile[0].Folder) != null;
             this.EMSWindowsOpenDir.Enabled = enable;
 
             // The converter is for Underground 1 and 2 endscripts
-            this.EMSScriptingConvertCarTypeInfo.Enabled = enable && this.Profile != null && LegacyConverter.Supports(this.Profile.GameINT);
+            this.EMSScriptingConvertCarTypeInfo.Enabled = enable && this.Profile != null;
+            this.EMSToolsCompareInstall.Enabled = enable && this.Profile != null;
         }
 
         private void ManageButtonOpenEditor(IReflective reflective)
@@ -321,7 +352,11 @@ namespace Binary
             }
 
             var manager = sdb.Database.GetManager(node.Text);
-            this.addNodeToolStripMenuItem.Enabled = manager != null && !manager.IsReadOnly;
+            // FNGroups can only be imported, exported and removed: Binarius cannot create or edit them
+            // An empty EventSequence is an invalid record: they can only be copied
+            this.addNodeToolStripMenuItem.Enabled = manager != null && !manager.IsReadOnly &&
+                !typeof(FNGroup).IsAssignableFrom(manager.CollectionType) &&
+                !typeof(Nikki.Support.Undercover.Class.EventSequence).IsAssignableFrom(manager.CollectionType);
         }
 
         private void ManageButtonRemoveNode(TreeNode node)
@@ -369,7 +404,9 @@ namespace Binary
             }
 
             var manager = sdb.Database.GetManager(node.Parent.Text);
-            this.copyNodeToolStripMenuItem.Enabled = manager != null && !manager.IsReadOnly;
+            // FNGroups can only be imported, exported and removed: Binarius cannot create or edit them
+            this.copyNodeToolStripMenuItem.Enabled = manager != null && !manager.IsReadOnly &&
+                !typeof(FNGroup).IsAssignableFrom(manager.CollectionType);
         }
 
         private void ManageButtonExportNode(TreeNode node)
@@ -443,9 +480,7 @@ namespace Binary
             var manager = sdb.Database.GetManager(node.Parent.Text);
             this.scriptNodeToolStripMenuItem.Enabled =
                 manager != null &&
-                !typeof(DBModelPart).IsAssignableFrom(manager.CollectionType) &&
-                !typeof(FNGroup).IsAssignableFrom(manager.CollectionType) &&
-                !typeof(STRBlock).IsAssignableFrom(manager.CollectionType);
+                !typeof(FNGroup).IsAssignableFrom(manager.CollectionType);
         }
 
         private void ManageButtonMoveNode(TreeNode node)
@@ -509,8 +544,6 @@ namespace Binary
 
         }
 
-        static string m_loadFilesLastDir = null;
-
         private void EMSMainLoadFiles_Click(object sender, EventArgs e)
         {
             if (this._edited)
@@ -535,14 +568,8 @@ namespace Binary
                 Title = "Load End Launcher",
             };
 
-            if (!String.IsNullOrEmpty(m_loadFilesLastDir))
+            if (DialogFolders.Show(browser, nameof(Configurations.FolderLoadLauncher)) == DialogResult.OK)
             {
-                browser.InitialDirectory = m_loadFilesLastDir;
-            }
-
-            if (browser.ShowDialog() == DialogResult.OK)
-            {
-                m_loadFilesLastDir = Path.GetDirectoryName(browser.FileName);
                 this.LoadProfile(browser.FileName, true);
 
             }
@@ -581,8 +608,6 @@ namespace Binary
 
         private void EMSMainSaveFiles_Click(object sender, EventArgs e) => this.SaveProfile();
 
-        static string m_importEndscriptLastDir = null;
-
         private void EMSMainImportEndscript_Click(object sender, EventArgs e)
         {
             using var dialog = new OpenFileDialog()
@@ -593,12 +618,7 @@ namespace Binary
                 Title = "Import Endscript",
             };
 
-            if (!String.IsNullOrEmpty(m_importEndscriptLastDir))
-            {
-                dialog.InitialDirectory = m_importEndscriptLastDir;
-            }
-
-            if (dialog.ShowDialog() != DialogResult.OK)
+            if (DialogFolders.Show(dialog, nameof(Configurations.FolderImportEndscript)) != DialogResult.OK)
             {
                 return;
             }
@@ -608,8 +628,6 @@ namespace Binary
                 VersionMismatchHandler = message => Utils.AskVersionMismatch(this, Path.GetFileName(dialog.FileName), message),
             };
             BaseCommand[] commands;
-
-            m_importEndscriptLastDir = Path.GetDirectoryName(dialog.FileName);
 
             try
             {
@@ -816,9 +834,162 @@ namespace Binary
 
                     string path = this.Profile[0].Folder;
 
-                    UnlockMemoryCommand.UnlockAll(path);
+                    int unlocked = UnlockMemoryCommand.UnlockAll(path);
 
-                    MessageBox.Show("Memory files were successfully unlocked for modding.", "Success");
+                    // Only the memory files the game has are unlocked: with none, nothing was done
+                    if (unlocked == 0)
+                    {
+
+                        MessageBox.Show($"No memory files were found in {Path.Combine(path, "GLOBAL")}, so nothing was unlocked.",
+                            "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+                    }
+                    else
+                    {
+
+                        MessageBox.Show(unlocked == MemoryExtractor.MemoryFiles.Length
+                            ? "Memory files were successfully unlocked for modding."
+                            : $"The {unlocked} memory files the game has (of {MemoryExtractor.MemoryFiles.Length}) were successfully unlocked for modding.", "Success");
+
+                    }
+
+                }
+                else
+                {
+
+                    throw new Exception("No files are open and directory is not chosen");
+
+                }
+
+#if !DEBUG
+            }
+            catch (Exception ex)
+            {
+
+                MessageBox.Show(ex.GetLowestMessage(), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+            }
+#endif
+        }
+
+        private void EMSOptionsExtractUnlock_Click(object sender, EventArgs e)
+        {
+#if !DEBUG
+            try
+            {
+#endif
+
+                if (this.Profile?.Count > 0)
+                {
+
+                    string path = this.Profile[0].Folder;
+
+                    // Without memory files there is nothing to copy out or unlock
+                    if (!MemoryExtractor.MemoryFiles.Any(memory => SaveRedirect.FileExists(Path.Combine(path, memory))))
+                    {
+
+                        MessageBox.Show($"No memory files were found in {Path.Combine(path, "GLOBAL")}, so there is nothing to extract or unlock.",
+                            "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+
+                    }
+
+                    using var options = new MemoryUnlocker() { StartPosition = FormStartPosition.CenterScreen };
+                    if (options.ShowDialog() != DialogResult.OK) return;
+
+                    // Keeps the memory files as they are, next to them; an existing backup is kept, as the memory
+                    // files may already be emptied
+                    int backups = 0;
+
+                    if (options.Backup && !options.ExtractOnly)
+                    {
+
+                        foreach (var memory in MemoryExtractor.MemoryFiles)
+                        {
+
+                            var from = Path.Combine(path, memory);
+                            var to = from + ".bacc";
+
+                            if (SaveRedirect.FileExists(from) && !SaveRedirect.FileExists(to))
+                            {
+
+                                SafeSave.Copy(from, to);
+                                ++backups;
+
+                            }
+
+                        }
+
+                    }
+
+                    // Copies the files out first: if that fails, the memory files are left as they are
+                    var result = MemoryExtractor.Extract(path, options.SkipPartial, options.CopyMissing,
+                        options.ReplaceExisting, options.Backup);
+
+                    if (!options.ExtractOnly) UnlockMemoryCommand.UnlockAll(path);
+
+                    var message = new StringBuilder();
+
+                    message.AppendLine(options.ExtractOnly
+                        ? $"The {result.Files} files of the memory files were copied to {MemoryExtractor.FolderName}. The memory files were left as they are."
+                        : $"Memory files were successfully unlocked for modding, and the {result.Files} files they had were copied to {MemoryExtractor.FolderName}.");
+
+                    if (options.Backup && !options.ExtractOnly)
+                    {
+
+                        message.AppendLine();
+                        message.AppendLine(backups > 0
+                            ? $"{backups} memory files were backed up next to them (.bacc)."
+                            : "The memory files already had backups (.bacc), which were kept.");
+
+                    }
+
+                    if (result.PartialSkipped > 0)
+                    {
+
+                        message.AppendLine();
+                        message.AppendLine($"{result.PartialSkipped} partial (header) files were not extracted.");
+
+                    }
+
+                    if (result.CopiedToGame > 0)
+                    {
+
+                        message.AppendLine();
+                        message.AppendLine($"{result.CopiedToGame} files the game folder did not have were copied in.");
+
+                    }
+
+                    if (result.ReplacedInGame > 0)
+                    {
+
+                        message.AppendLine();
+                        message.AppendLine($"{result.ReplacedInGame} files of the game folder that differed were replaced" +
+                            (options.Backup ? " (backed up as .bacc unless they already had a backup)." : "."));
+
+                    }
+
+                    // Unknown files are counted apart: they cannot be copied anywhere until their path is known
+                    var notInGame = result.NotInGame - result.Unknown;
+
+                    if (notInGame > 0)
+                    {
+
+                        message.AppendLine();
+                        message.AppendLine($"{notInGame} of them are not in the game folder, or differ from its files. {MemoryExtractor.FolderName}\\{MemoryExtractor.ListName} lists them; copy the ones the game needs into the game folder.");
+
+                    }
+
+                    if (result.Unknown > 0)
+                    {
+
+                        message.AppendLine();
+                        message.AppendLine($"{result.Unknown} of them have a path Binarius doesn't know, so they could not be put where the game reads them. They are in {MemoryExtractor.FolderName}\\{MemoryExtractor.UnknownName}, named by the hash of their path" +
+                            (options.ExtractOnly ? "." : "; once the memory files are emptied, the game no longer has them."));
+
+                    }
+
+                    MessageBox.Show(message.ToString(), "Success");
 
                 }
                 else
@@ -1037,18 +1208,10 @@ namespace Binary
                 string property = item.Label;
                 object value = item.Value ?? String.Empty;
                 var type = value.GetType();
-                var parentType = item.Parent?.GridItemType;
 
                 if (item.PropertyDescriptor.IsReadOnly)
                 {
                     this.EditorStatusLabel.Text = $"No command generated: {property} is read-only.";
-                    return;
-                }
-
-                // A field inside a list would be written as a top-level field of the same name
-                if (parentType == GridItemType.Property || parentType == GridItemType.ArrayValue)
-                {
-                    this.EditorStatusLabel.Text = $"Endscript can't script {DescribeGridItem(item)}: it is inside a list.";
                     return;
                 }
 
@@ -1058,7 +1221,9 @@ namespace Binary
                     return;
                 }
 
-                string str = this.GenerateEndCommand(eCommandType.update_collection, path, property, value.ToString());
+                // Fields inside lists and other expandable fields are reached by the names above them in the grid
+                string str = this.GenerateEndCommand(eCommandType.update_collection, path,
+                    GridItemPath(item).Append(value.ToString()).ToArray());
                 this.WriteLineToEndCommandPrompt(str);
 
             }
@@ -1068,9 +1233,123 @@ namespace Binary
 
         private void EMSScriptingConvertCarTypeInfo_Click(object sender, EventArgs e)
         {
-            // For the game of the loaded launcher; the menu item is enabled only for Underground 1 and 2
-            if (this.Profile is null || !LegacyConverter.Supports(this.Profile.GameINT)) return;
+            // For the game of the loaded launcher
+            if (this.Profile is null) return;
             LegacyConverter.Run(this, this.Profile.GameINT);
+        }
+
+        private bool _comparing;
+
+        // The files open in the editor that are in the game folder, relative to it, whether the launcher has them or not
+        private List<string> OpenGameFiles(string directory)
+        {
+            var root = Path.GetFullPath(directory).TrimEnd('\\', '/');
+            var files = new List<string>();
+
+            for (int i = 0; i < this.Profile.Count; ++i)
+            {
+
+                var sdb = this.Profile[i];
+                if (String.Equals(Path.GetFullPath(sdb.Folder).TrimEnd('\\', '/'), root, StringComparison.OrdinalIgnoreCase)) files.Add(sdb.Filename);
+
+            }
+
+            return files;
+        }
+
+        // Compares the files open in the editor in this game folder and in another installation of the game
+        private void EMSToolsCompareInstall_Click(object sender, EventArgs e)
+        {
+            if (this.Profile is null || this._comparing) return;
+
+            Launch launch;
+
+            try
+            {
+
+                Launch.Deserialize(Configurations.Default.LaunchFile, out launch);
+
+            }
+            catch (Exception ex)
+            {
+
+                MessageBox.Show($"The launcher {Configurations.Default.LaunchFile} could not be read: {ex.GetLowestMessage()}",
+                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+
+            }
+
+            var game = this.Profile.GameINT;
+            var directory = this.Profile.Directory;
+            var build = this.Profile.Build;
+
+            using var options = new InstallComparer(game, directory, build);
+            if (options.ShowDialog(this) != DialogResult.OK) return;
+
+            var settings = new InstallCompare.Settings()
+            {
+                Game = game,
+                SourceDirectory = options.ThisIsSource ? directory : options.OtherDirectory,
+                SourceBuild = options.ThisIsSource ? build : options.OtherBuild,
+                TargetDirectory = options.ThisIsSource ? options.OtherDirectory : directory,
+                TargetBuild = options.ThisIsSource ? options.OtherBuild : build,
+                Files = this.OpenGameFiles(directory),
+                Add = options.AddChecked,
+                Update = options.UpdateChecked,
+                Remove = options.RemoveChecked,
+                AddOrUpdate = options.AddOrUpdate,
+                ImportType = options.ImportType,
+                SerializedExport = options.SerializedExport,
+                FixPalette = Configurations.Default.FixPaletteColors,
+                AcrossFiles = options.AcrossFiles,
+                MoveCollections = options.MoveCollections,
+            };
+
+            InstallCompare result;
+            this._comparing = true;
+
+            try
+            {
+
+                // Runs while its window is open, which closes when it is done, stopped or failed
+                using var running = new CompareProgress(settings);
+                var outcome = running.ShowDialog(this);
+
+                if (outcome == DialogResult.Cancel)
+                {
+
+                    this.EditorStatusLabel.Text = "The comparison was stopped; nothing was written.";
+                    return;
+
+                }
+
+                if (running.Error != null || running.Result is null)
+                {
+
+                    MessageBox.Show(running.Error?.GetLowestMessage() ?? "The comparison did not finish.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+
+                }
+
+                result = running.Result;
+
+            }
+            finally
+            {
+
+                this._comparing = false;
+
+            }
+
+            this.EditorStatusLabel.Text = $"Compared {result.ComparedFiles.Count} files: {result.Differences.Count} differences.";
+
+            var report = new CompareReport(result, launch.Links, Path.GetDirectoryName(Configurations.Default.LaunchFile))
+            {
+                StartPosition = FormStartPosition.CenterScreen
+            };
+
+            this._openforms.Add(report);
+            report.Show(this);
         }
 
         private void EMSWindowsRun_Click(object sender, EventArgs e)
@@ -1093,19 +1372,8 @@ namespace Binary
                     }
 
                     string path = this.Profile[0].Folder;
-                    var game = this.Profile[0].Database.GameINT;
-                    string exe = path;
-
-                    exe += game switch
-                    {
-                        GameINT.Carbon => @"\NFSC.EXE",
-                        GameINT.MostWanted => @"\SPEED.EXE",
-                        GameINT.Prostreet => @"\NFS.EXE",
-                        GameINT.Undercover => @"\NFS.EXE",
-                        GameINT.Underground1 => @"\SPEED.EXE",
-                        GameINT.Underground2 => @"\SPEED2.EXE",
-                        _ => throw new Exception($"Game {game} is an invalid game type")
-                    };
+                    var exe = Utils.GetGameExecutable(this.Profile.GameINT, this.Profile.Build, path)
+                        ?? throw new FileNotFoundException("The game folder has no executable of the game to start.");
 
                     _ = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = path });
 
@@ -1460,7 +1728,6 @@ namespace Binary
             }
         }
 
-        static string m_exportNodeLastDir = null;
         private void EditorButtonExportNode_Click(object sender, EventArgs e)
         {
             // This button is enabled only in collections, so it is 
@@ -1474,12 +1741,16 @@ namespace Binary
             var manager = sdb.Database.GetManager(mname);
             var collection = manager[manager.FindIndex(cname)];
 
-            using var exporter = new Exporter(manager.AllowsNoSerialization)
+            // Asks whether to export serialized and, in games with more than one build (NFS Carbon: PC, Arcade),
+            // which build's layout to export in
+            var builds = GameBuilds.Of(this.Profile.GameINT);
+
+            using var exporter = new Exporter(manager.AllowsNoSerialization, builds)
             {
                 StartPosition = FormStartPosition.CenterScreen
             };
 
-            if (true) // Skip the serialization dialog.
+            if (exporter.ShowDialog() == DialogResult.OK)
             {
 
                 using var dialog = new SaveFileDialog()
@@ -1495,11 +1766,6 @@ namespace Binary
                     Title = "Export Collection",
                 };
 
-                if (!String.IsNullOrEmpty(m_exportNodeLastDir))
-                {
-                    dialog.InitialDirectory = m_exportNodeLastDir;
-                }
-
                 if (collection is FNGroup fng)
                 {
                     dialog.DefaultExt = ".fng";
@@ -1511,10 +1777,8 @@ namespace Binary
                     dialog.Filter = "Texture Packages|*.tpk|" + dialog.Filter;
                 }
 
-                if (dialog.ShowDialog() == DialogResult.OK)
+                if (DialogFolders.Show(dialog, nameof(Configurations.FolderExportCollection)) == DialogResult.OK)
                 {
-
-                    m_exportNodeLastDir = Path.GetDirectoryName(dialog.FileName);
 
 #if !DEBUG
                     try
@@ -1524,7 +1788,7 @@ namespace Binary
                         SafeSave.Write(dialog.FileName, target =>
                         {
                             using var bw = new BinaryWriter(File.Open(target, FileMode.Create));
-                            manager.Export(cname, bw, exporter.Serialized);
+                            manager.Export(cname, bw, exporter.Serialized, exporter.Build);
                         });
 
                         MessageBox.Show($"Collection {cname} has been exported to path {dialog.FileName}", "Info",
@@ -1547,7 +1811,6 @@ namespace Binary
         }
 
 
-        static string m_importNodeLastDir = null;
         private void EditorButtonImportNode_Click(object sender, EventArgs e)
         {
             // This button is enabled only in managers, so it is 
@@ -1579,11 +1842,6 @@ namespace Binary
                     Title = "Import Collection from File"
                 };
 
-                if (!String.IsNullOrEmpty(m_importNodeLastDir))
-                {
-                    dialog.InitialDirectory = m_importNodeLastDir;
-                }
-
                 if (typeof(FNGroup).IsAssignableFrom(manager.CollectionType))
                 {
                     dialog.DefaultExt = ".fng";
@@ -1596,10 +1854,8 @@ namespace Binary
                 }
 
 
-                if (dialog.ShowDialog() == DialogResult.OK)
+                if (DialogFolders.Show(dialog, nameof(Configurations.FolderImportCollection)) == DialogResult.OK)
                 {
-
-                    m_importNodeLastDir = Path.GetDirectoryName(dialog.FileName);
 
 #if !DEBUG
                     try
@@ -1667,6 +1923,30 @@ namespace Binary
 
             }
 
+            // Fields inside lists and other expandable fields; car parts are written by their own commands below
+            if (collection is TPKBlock tpkblock)
+            {
+
+                // Animations, their frames and texture pages are found by name where they can be
+                var lists = new[] { nameof(TPKBlock.Animations), nameof(TPKBlock.TexturePages) };
+                var tpkpath = String.Join(space, path.Split(this.EditorTreeView.PathSeparator).Select(_ => EndArguments.Quote(_, false) ?? _));
+
+                foreach (var (names, value) in FieldPath.GetNestedFields(collection).Where(_ => !lists.Contains(_.Path[0])))
+                {
+                    lines.Add(this.GenerateEndCommand(eCommandType.update_collection, path, names.Append(value).ToArray()));
+                }
+
+                foreach (var list in lists)
+                {
+                    lines.AddRange(TPKPartsCommands.ListLines(tpkpath, tpkblock, list));
+                }
+
+            }
+            else if (collection is not DBModelPart)
+            {
+                lines.AddRange(this.GenerateNestedCommands(path, collection));
+            }
+
             foreach (TreeNode node in this.EditorTreeView.SelectedNode.Nodes)
             {
 
@@ -1700,6 +1980,8 @@ namespace Binary
 
                     }
 
+                    lines.AddRange(this.GenerateNestedCommands(path, part));
+
                 }
 
             }
@@ -1712,7 +1994,102 @@ namespace Binary
 
             }
 
+            // Strings: a line for each string
+            if (collection is STRBlock str)
+            {
+
+                lines.AddRange(this.GenerateStringCommands(this.EditorTreeView.SelectedNode.FullPath, str));
+
+            }
+
+            // Textures: the block alone, or with its textures; textures exported as .dds files go with the lines to
+            // an .endscript file
+            if (collection is TPKBlock tpk)
+            {
+
+                this.ScriptTPK(this.EditorTreeView.SelectedNode.FullPath, tpk, lines);
+                return;
+
+            }
+
             this.WriteLineToEndCommandPrompt(lines);
+        }
+
+        // add_string (or add_or_update_string) lines for every string of a STRBlock
+        private IEnumerable<string> GenerateStringCommands(string nodepath, STRBlock str)
+        {
+            bool update = Configurations.Default.ScriptAddOrUpdate;
+            var type = update ? eCommandType.add_or_update_string : eCommandType.add_string;
+
+            foreach (var record in str.GetRecords())
+            {
+
+                var key = $"0x{record.Key:X8}";
+                yield return this.GenerateEndCommand(type, nodepath, 2, key, record.Label ?? String.Empty, record.Text ?? String.Empty);
+
+            }
+        }
+
+        // Whether Script Node exports the textures of a texture pack, as last chosen
+        private static bool s_scriptExportTextures = true;
+
+        // Scripts a TPKBlock: its fields, animations and texture pages only, or also its textures. Textures that
+        // are not exported get only the lines of their fields, which change textures that are there already
+        private void ScriptTPK(string nodepath, TPKBlock tpk, List<string> lines)
+        {
+            using var choice = new Choice("Script Texture Pack",
+                $"Script {tpk.CollectionName} (its fields, animations and texture pages) alone, or with its {tpk.Textures.Count:N0} textures?",
+                new[] { "Block Only", "Block and All Textures", "Cancel" }, 0, 2,
+                "Also export the textures (.dds files next to endscript)", s_scriptExportTextures);
+
+            if (choice.ShowDialog(this) != DialogResult.OK || choice.Value < 0 || choice.Value == 2)
+            {
+                this.EditorStatusLabel.Text = "Nothing was scripted.";
+                return;
+            }
+
+            s_scriptExportTextures = choice.Checked;
+
+            if (choice.Value == 1 && choice.Checked)
+            {
+                this.SaveTPKScript(nodepath, tpk, lines);
+                return;
+            }
+
+            if (choice.Value == 1)
+            {
+
+                var tpkpath = String.Join(space, nodepath.Split(this.EditorTreeView.PathSeparator).Select(_ => EndArguments.Quote(_, false) ?? _));
+
+                foreach (var texture in tpk.Textures)
+                {
+                    lines.AddRange(TPKPartsCommands.TextureFieldLines(tpkpath, texture));
+                }
+
+            }
+
+            this.WriteLineToEndCommandPrompt(lines);
+        }
+
+        // Saves the lines of a TPKBlock with lines for its textures to an .endscript file, and the textures as .dds
+        // files in a folder beside it; texture paths in scripts are relative to the folder of the script
+        private void SaveTPKScript(string nodepath, TPKBlock tpk, List<string> lines)
+        {
+            var tpkpath = String.Join(space, nodepath.Split(this.EditorTreeView.PathSeparator).Select(_ => EndArguments.Quote(_, false) ?? _));
+
+            try
+            {
+
+                this.EditorStatusLabel.Text = TPKPartsCommands.SaveTextureScript(this, tpkpath, tpk.CollectionName, tpk.Textures, lines)
+                    ?? "The script was not saved.";
+
+            }
+            catch (Exception ex)
+            {
+
+                MessageBox.Show(this, ex.GetLowestMessage(), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+            }
         }
 
         private void moveNodeUpToolStripMenuItem_Click(object sender, EventArgs e)
@@ -1947,6 +2324,8 @@ namespace Binary
 
                 }
 
+                launch.CheckBuild();
+
                 if (!Directory.Exists(launch.Directory))
                 {
 
@@ -1989,12 +2368,15 @@ namespace Binary
 
                 this._edited = false;
                 this.EditorPropertyGrid.SelectedObject = null;
-                this.Profile = BaseProfile.NewProfile(launch.GameID, launch.Directory);
+                this.Profile = BaseProfile.NewProfile(launch.GameID, launch.Directory, launch.Build);
+                this.Profile.BeforeWrite = BackupBeforeSave;
                 this.EditorStatusLabel.Text = "Loading... Please wait...";
 
                 var watch = new Stopwatch();
                 watch.Start();
 
+                // files the launcher names that the game does not have are left out, and the user can drop them
+                var missing = Utils.TakeMissingFiles(launch);
                 string[] exceptions = this.Profile.Load(launch);
 
                 watch.Stop();
@@ -2010,16 +2392,17 @@ namespace Binary
                 this.LoadTreeView();
                 this.ToggleControlsAfterLoad(true);
                 this.WarnEmptyFiles(this.Profile);
-
-                if (Configurations.Default.AutoBackups)
-                {
-                    this.CreateBackupsForFiles(false);
-                }
+                Utils.OfferRemoveMissingFiles(this, filename, launch.Directory, missing);
 
                 Configurations.Default.LaunchFile = filename;
                 Configurations.Default.CurrentGame = (int)this.Profile.GameINT;
                 Configurations.Default.Save();
-                this.Text = $"Binarius - v{this.ProductVersion} - {this.Profile.GameSTR}" +
+                // Games with more than one build show the build too: Carbon (Arcade), World (1613)
+                var game = GameBuilds.HasBuilds(this.Profile.GameINT) && !String.IsNullOrEmpty(this.Profile.Build)
+                    ? $"{this.Profile.GameSTR} ({this.Profile.Build})"
+                    : this.Profile.GameSTR;
+
+                this.Text = $"Binarius - v{this.ProductVersion} - {game}" +
                     (SaveRedirect.Active ? $" - Saving to {SaveRedirect.Output}" : String.Empty);
                 this.ToggleTheme();
 
@@ -2376,7 +2759,63 @@ namespace Binary
 
             }
 
+            // More than the command box holds: offer an .endscript file instead
+            int length = this.EditorCommandPrompt.TextLength + Environment.NewLine.Length + sb.Length;
+            if (length > this.EditorCommandPrompt.MaxLength)
+            {
+
+                this.SaveEndCommandsToFile(lines.Where(_ => !String.IsNullOrWhiteSpace(_)).ToList(), sb.Length);
+                return;
+
+            }
+
             this.WriteLineToEndCommandPrompt(sb.ToString());
+        }
+
+        private void SaveEndCommandsToFile(List<string> lines, int characters)
+        {
+            var answer = MessageBox.Show(this,
+                $"These {lines.Count:N0} commands ({characters:N0} characters) don't fit in the command box, which holds " +
+                $"{this.EditorCommandPrompt.MaxLength:N0} characters." + Environment.NewLine + Environment.NewLine +
+                "Save them to an .endscript file instead?",
+                "Commands", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+            if (answer != DialogResult.Yes)
+            {
+                this.EditorStatusLabel.Text = "The commands were not written: they don't fit in the command box.";
+                return;
+            }
+
+            var name = this.EditorTreeView.SelectedNode?.Text ?? "commands";
+            foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+
+            using var dialog = new SaveFileDialog()
+            {
+                Filter = "Binarius Endscript Files|*.endscript|All Files|*.*",
+                FileName = name + ".endscript",
+                OverwritePrompt = true,
+                Title = "Save Commands",
+            };
+
+            if (DialogFolders.Show(dialog, nameof(Configurations.FolderSaveCommands), this) != DialogResult.OK)
+            {
+                this.EditorStatusLabel.Text = "The commands were not written: they don't fit in the command box.";
+                return;
+            }
+
+            try
+            {
+
+                SafeSave.Write(dialog.FileName, target => File.WriteAllLines(target, lines));
+                this.EditorStatusLabel.Text = $"{lines.Count:N0} commands were saved to {dialog.FileName}";
+
+            }
+            catch (Exception ex)
+            {
+
+                MessageBox.Show(this, ex.GetLowestMessage(), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+            }
         }
 
         private string GetCurrentSeparatedPath()
@@ -2398,8 +2837,14 @@ namespace Binary
         // Arguments get quotes where needed. The value of update_collection is text, where quotes can be escaped.
         private string GenerateEndCommand(eCommandType type, string nodepath, params string[] args)
         {
+            return this.GenerateEndCommand(type, nodepath, type == eCommandType.update_collection ? 1 : 0, args);
+        }
+
+        // The last 'texts' arguments are text, where quotes can be escaped
+        private string GenerateEndCommand(eCommandType type, string nodepath, int texts, params string[] args)
+        {
             var names = nodepath.Split(this.EditorTreeView.PathSeparator).Concat(args).ToList();
-            var parts = names.Select((_, i) => EndArguments.Quote(_, type == eCommandType.update_collection && i == names.Count - 1)).ToList();
+            var parts = names.Select((_, i) => EndArguments.Quote(_, i >= names.Count - texts)).ToList();
 
             if (parts.Any(_ => _ is null))
             {
@@ -2411,27 +2856,29 @@ namespace Binary
 
         private void EditorPropertyGrid_PropertyValueChanged(object s, PropertyValueChangedEventArgs e)
         {
+            // A list edited in its own editor (animations, texture pages) has its lines written by that editor
+            if (e.ChangedItem.Value is IList && e.ChangedItem.Value is not string)
+            {
+                this.EditorPropertyGrid.Refresh();
+                return;
+            }
+
             string value = e.ChangedItem.Value?.ToString() ?? String.Empty; // empty is written as ""
 
-            // Only top-level properties map to an update_collection command; nested entries
-            // (e.g. items of expandable lists in SkinRegion/EventSequence) cannot be scripted.
-            var parentType = e.ChangedItem.Parent?.GridItemType;
-            if (parentType != GridItemType.Property && parentType != GridItemType.ArrayValue)
-            {
-                string str = this.GenerateEndCommand(eCommandType.update_collection, this.EditorTreeView.SelectedNode.FullPath,
-                    e.ChangedItem.Label, value);
+            // Nested fields (e.g. items of expandable lists in SkinRegion/EventSequence/Vinyl) are written with
+            // the names above them in the grid, which update_collection follows down to the field
+            var names = GridItemPath(e.ChangedItem);
 
-                this.WriteLineToEndCommandPrompt(str);
-            }
-            else
+            // Animations, their frames and texture pages are written by name where it finds them
+            if (this.EditorPropertyGrid.SelectedObject is TPKBlock tpk)
             {
-                // Say so, instead of leaving the commands silently incomplete
-                var field = DescribeGridItem(e.ChangedItem);
-                var path = this.EditorTreeView.SelectedNode.FullPath.Replace(this.EditorTreeView.PathSeparator, space);
-
-                this.WriteLineToEndCommandPrompt($"// {path}: {field} was changed, but endscript commands can't reach fields inside lists, so this change is not in the commands.");
-                this.EditorStatusLabel.Text = $"Endscript can't script this change: {field} is inside a list.";
+                names = TPKPartsCommands.NamePath(tpk, names, e.ChangedItem.PropertyDescriptor?.Name, e.OldValue);
             }
+
+            string str = this.GenerateEndCommand(eCommandType.update_collection, this.EditorTreeView.SelectedNode.FullPath,
+                names.Append(value).ToArray());
+
+            this.WriteLineToEndCommandPrompt(str);
 
             this._edited = true;
 
@@ -2454,7 +2901,18 @@ namespace Binary
         }
 
         // A nested field as its path in the property grid, like Skins > [2] > Name
-        private static string DescribeGridItem(GridItem item)
+        // update_collection lines for every field below the top level of a collection or sub-part
+        private IEnumerable<string> GenerateNestedCommands(string nodepath, object root)
+        {
+            foreach (var (names, value) in FieldPath.GetNestedFields(root))
+            {
+                yield return this.GenerateEndCommand(eCommandType.update_collection, nodepath, names.Append(value).ToArray());
+            }
+        }
+
+        // Names of a grid item and the items above it, as update_collection reads them: property names, and
+        // '[003]' for list items
+        internal static IEnumerable<string> GridItemPath(GridItem item)
         {
             var names = new List<string>();
 
@@ -2462,11 +2920,11 @@ namespace Binary
                 current.GridItemType != GridItemType.Root; current = current.Parent)
             {
 
-                names.Insert(0, current.Label);
+                names.Insert(0, current.PropertyDescriptor?.Name ?? current.Label);
 
             }
 
-            return String.Join(" > ", names);
+            return names;
         }
 
         private void RefreshCollectionNodes(TreeNode node, Collectable collection)

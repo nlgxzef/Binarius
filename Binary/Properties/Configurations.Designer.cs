@@ -49,18 +49,6 @@ namespace Binary.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("Binarius | Automated")]
-        public string Watermark {
-            get {
-                return ((string)(this["Watermark"]));
-            }
-            set {
-                this["Watermark"] = value;
-            }
-        }
-        
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool AutoBackups {
             get {
@@ -188,6 +176,330 @@ namespace Binary.Properties {
             }
             set {
                 this["FixPaletteColors"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool ScriptAddOrUpdate {
+            get {
+                return ((bool)(this["ScriptAddOrUpdate"]));
+            }
+            set {
+                this["ScriptAddOrUpdate"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("RandomCar")]
+        public string MissingPerformanceConfigs {
+            get {
+                return ((string)(this["MissingPerformanceConfigs"]));
+            }
+            set {
+                this["MissingPerformanceConfigs"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderLoadLauncher {
+            get {
+                return ((string)(this["FolderLoadLauncher"]));
+            }
+            set {
+                this["FolderLoadLauncher"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderImportEndscript {
+            get {
+                return ((string)(this["FolderImportEndscript"]));
+            }
+            set {
+                this["FolderImportEndscript"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderExportCollection {
+            get {
+                return ((string)(this["FolderExportCollection"]));
+            }
+            set {
+                this["FolderExportCollection"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderImportCollection {
+            get {
+                return ((string)(this["FolderImportCollection"]));
+            }
+            set {
+                this["FolderImportCollection"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderSaveTextureScript {
+            get {
+                return ((string)(this["FolderSaveTextureScript"]));
+            }
+            set {
+                this["FolderSaveTextureScript"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderSaveCommands {
+            get {
+                return ((string)(this["FolderSaveCommands"]));
+            }
+            set {
+                this["FolderSaveCommands"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderAddGameFiles {
+            get {
+                return ((string)(this["FolderAddGameFiles"]));
+            }
+            set {
+                this["FolderAddGameFiles"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderLanMakerGame {
+            get {
+                return ((string)(this["FolderLanMakerGame"]));
+            }
+            set {
+                this["FolderLanMakerGame"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderLanMakerSave {
+            get {
+                return ((string)(this["FolderLanMakerSave"]));
+            }
+            set {
+                this["FolderLanMakerSave"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderLanMakerOpen {
+            get {
+                return ((string)(this["FolderLanMakerOpen"]));
+            }
+            set {
+                this["FolderLanMakerOpen"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderIntroLauncher {
+            get {
+                return ((string)(this["FolderIntroLauncher"]));
+            }
+            set {
+                this["FolderIntroLauncher"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderIntroGame {
+            get {
+                return ((string)(this["FolderIntroGame"]));
+            }
+            set {
+                this["FolderIntroGame"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderCompareInstall {
+            get {
+                return ((string)(this["FolderCompareInstall"]));
+            }
+            set {
+                this["FolderCompareInstall"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderCompareMod {
+            get {
+                return ((string)(this["FolderCompareMod"]));
+            }
+            set {
+                this["FolderCompareMod"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderConvertOpen {
+            get {
+                return ((string)(this["FolderConvertOpen"]));
+            }
+            set {
+                this["FolderConvertOpen"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderConvertSave {
+            get {
+                return ((string)(this["FolderConvertSave"]));
+            }
+            set {
+                this["FolderConvertSave"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderTextureAdd {
+            get {
+                return ((string)(this["FolderTextureAdd"]));
+            }
+            set {
+                this["FolderTextureAdd"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderTextureReplace {
+            get {
+                return ((string)(this["FolderTextureReplace"]));
+            }
+            set {
+                this["FolderTextureReplace"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderTextureExport {
+            get {
+                return ((string)(this["FolderTextureExport"]));
+            }
+            set {
+                this["FolderTextureExport"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderTextureExportAll {
+            get {
+                return ((string)(this["FolderTextureExportAll"]));
+            }
+            set {
+                this["FolderTextureExportAll"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderTextureImportFrom {
+            get {
+                return ((string)(this["FolderTextureImportFrom"]));
+            }
+            set {
+                this["FolderTextureImportFrom"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderVectorImport {
+            get {
+                return ((string)(this["FolderVectorImport"]));
+            }
+            set {
+                this["FolderVectorImport"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderVectorExport {
+            get {
+                return ((string)(this["FolderVectorExport"]));
+            }
+            set {
+                this["FolderVectorExport"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Auto")]
+        public string TextureAlphaView {
+            get {
+                return ((string)(this["TextureAlphaView"]));
+            }
+            set {
+                this["TextureAlphaView"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Checkerboard")]
+        public string TextureAlphaBackground {
+            get {
+                return ((string)(this["TextureAlphaBackground"]));
+            }
+            set {
+                this["TextureAlphaBackground"] = value;
             }
         }
     }
