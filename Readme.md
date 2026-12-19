@@ -6,13 +6,22 @@ The main library used by this application called Nikki also got forked and renam
 
 # AI Notice
 This tool partially utilizes GitHub Copilot and Claude.  
-They are used mainly as advanced autocomplete and code-assistance tools to assist with tests, debugging, format research and documentation.  
-All AI generated content is reviewed, tested and approved by developers before actually getting implemented.
+They are used mainly as advanced autocomplete and code-assistance tools to assist with tests, debugging, format research and documentation.
 
 # Binarius
 Binarius is a tool for editing Black Box Need for Speed games binary files, powered by [Darius](https://github.com/nlgxzef/Darius "Darius") and [Endscript](https://github.com/nlgxzef/Endscript "Endscript").
 
-Supported games: Need for Speed Underground, Underground 2, Most Wanted, Carbon, ProStreet and Undercover.
+Supported games:
+- Need for Speed: Underground
+- Need for Speed: Underground 2
+- Need for Speed: Most Wanted (2005)
+- Need for Speed: Carbon (PC and Arcade)
+- Need for Speed: ProStreet
+- Need for Speed: Undercover
+- Need for Speed: World (Build 1613)
+- Need for Speed: Hot Pursuit 2 (PS2, [experimental](#experimental-features))
+
+Versions with 0 as their third number (such as v2.13.0.1) are betas. Keep backups of your files when you use one.
 
 ## Features
 - UI to edit collection data of databases built using Nikki & Endscript libraries.
@@ -23,11 +32,21 @@ Supported games: Need for Speed Underground, Underground 2, Most Wanted, Carbon,
   - NFS-Hasher
   - NFS-Raider
   - Swatch Picker
-  - Texture Editor
+  - Texture Editor, with an Animation Editor and a Texture Page Editor
   - String Editor
   - CarPart Editor
   - Career Editor
+  - Compare with Another Installation, which can turn the differences between two game folders into an endscript mod
 - User configuration settings that can be changed and applied any time
+
+### Experimental features
+Features that are not finished yet are off by default. You can turn them on in Options > Settings > Experimental. They
+may change, and what they save may not work in the games yet.
+- Need for Speed: Hot Pursuit 2 (PS2) support
+- New managers for every game, such as fonts (with a Font Editor), ICE cameras, collision volumes and a read only list
+  of models. They write no Endscript commands, and user mode installs ignore them.
+- Opening game files without a launcher
+- Copying a node to another open file
 
 ## Documentation
 The [Endscript documentation](https://github.com/nlgxzef/Endscript/blob/master/DOCUMENTATION.md) lists every
@@ -110,4 +129,4 @@ git -C ILWrapper pull
 ### Building only a library
 
 Darius (`Nikki.sln`) and Endscript (`Endscript.sln`) can be built on their own too. They need the same folder layout:
-Darius needs CoreExtensions and Footman next to it, and Endscript needs Darius, CoreExtensions and Footman.
+Darius needs CoreExtensions, Footman and ILWrapper next to it, and Endscript needs Darius and those three.
