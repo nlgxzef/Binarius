@@ -48,6 +48,7 @@ namespace Binary
             (GameINT.Carbon, new uint[] { 0x00030203, 0x00030210, 0x00030220, 0x00030250, 0x00034201, 0x00034202, 0x00034600, 0x00034607, 0x00034608, 0x00034609, 0x0003BD00, 0x00135200, 0x30300200, 0x30300201, 0x30300300, 0x80034602, 0x8003B810, 0x8003B900, 0x8003CE0D, 0x80134000, 0xB3300000 }),
             (GameINT.Prostreet, new uint[] { 0x00030201, 0x00030203, 0x00030210, 0x00034201, 0x00034202, 0x00034600, 0x00034607, 0x00034608, 0x00034609, 0x0003B200, 0x0003BD00, 0x0003CE12, 0x0003CE13, 0x00135200, 0x30300200, 0x80034602, 0x8003B810, 0x8003B900, 0x80134000, 0xB0300300, 0xB3300000 }),
             (GameINT.Undercover, new uint[] { 0x00030201, 0x00034201, 0x00034202, 0x00034600, 0x00034607, 0x00034608, 0x00034609, 0x0003B200, 0x0003BD00, 0x0003CE12, 0x0003CE13, 0x30300200, 0x80034602, 0x8003B810, 0x8003B900, 0x80134000, 0xB0300300, 0xB3300000 }),
+            (GameINT.HotPursuit2, new uint[] { 0x00015010, 0x00034201, 0x00034300, 0x00034301, 0x00034600, 0x00034601, 0x00034B00, 0x00035020, 0x00035021, 0x00037010, 0x0003401E, 0x80010200, 0xB0300001, 0xB0300100 }),
             (GameINT.World, new uint[] { 0x00034201, 0x00034202, 0x0003BD00, 0x00050000, 0x00135200, 0x30300200, 0x30300303, 0x8003B810, 0x8003CD00, 0x80134000, 0xB3300000 }),
         };
 
@@ -617,6 +618,9 @@ namespace Binary
                     foreach (var manager in install[file].Database.Managers)
                     {
 
+                        // endscripts can't change experimental managers, so they are not compared
+                        if (Nikki.Reflection.Abstract.FileBase.IsExperimental(manager)) continue;
+
                         foreach (var name in Names(manager))
                         {
 
@@ -661,6 +665,30 @@ namespace Binary
             return places;
         }
 
+        // Experimental managers are left out of the comparison: endscripts can't change them
+        private void NoteExperimental(IReadOnlyList<string> files, Dictionary<string, SynchronizedDatabase> sources,
+            Dictionary<string, SynchronizedDatabase> targets)
+        {
+            if (!Nikki.Reflection.Abstract.FileBase.ExperimentalManagers)
+            {
+                if (!this.Notes.Contains(ExperimentalOff)) this.Notes.Add(ExperimentalOff);
+                return;
+            }
+
+            foreach (var file in files)
+            {
+                var names = sources[file].Database.Managers.Concat(targets[file].Database.Managers)
+                    .Where(_ => Nikki.Reflection.Abstract.FileBase.IsExperimental(_) && _.Count > 0)
+                    .Select(_ => _.Name).Distinct().OrderBy(_ => _, StringComparer.OrdinalIgnoreCase);
+
+                foreach (var name in names)
+                    this.Notes.Add($"{file} {name}: not compared, as it is experimental (Options > Experimental) and endscripts can't change it.");
+            }
+        }
+
+        private const string ExperimentalOff = "The managers added in v2.13 are experimental (Options > Experimental), so they are not compared: " +
+            "endscripts can't change them.";
+
         private static BaseProfile TargetProfile(Settings settings, IEnumerable<string> files, Dictionary<string, SynchronizedDatabase> targets)
         {
             var profile = BaseProfile.NewProfile(settings.Game, settings.TargetDirectory, settings.TargetBuild);
@@ -699,6 +727,7 @@ namespace Binary
             // The lines are checked on the target in memory, which nothing saves
             var profile = TargetProfile(settings, files, targets);
             var places = Locate(files, sources, targets);
+            this.NoteExperimental(files, sources, targets);
             var removes = new List<Difference>();
             var missing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             int done = 0;
@@ -1727,7 +1756,7 @@ namespace Binary
         {
             var directory = source ? settings.SourceDirectory : settings.TargetDirectory;
             var build = source ? settings.SourceBuild : settings.TargetBuild;
-            return GameBuilds.HasBuilds(settings.Game) ? $"{directory} ({build})" : directory;
+            return $"{directory} ({(String.IsNullOrWhiteSpace(build) ? GameBuilds.Default(settings.Game) : build)})";
         }
 
         /// <summary>

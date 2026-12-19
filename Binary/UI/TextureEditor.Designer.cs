@@ -29,6 +29,9 @@
         private void InitializeComponent()
         {
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(TextureEditor));
+            this.TexEditorSeparator3 = new System.Windows.Forms.ToolStripSeparator();
+            this.TexEditorSeparator2 = new System.Windows.Forms.ToolStripSeparator();
+            this.TexEditorSeparator1 = new System.Windows.Forms.ToolStripSeparator();
             this.TexEditorMenuStrip = new System.Windows.Forms.CustomMenuStrip();
             this.TexEditorTexturesStrip = new System.Windows.Forms.ToolStripMenuItem();
             this.TexEditorAddTextureItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -47,12 +50,13 @@
             this.TexEditorTexturePagesItem = new System.Windows.Forms.ToolStripMenuItem();
             this.splitContainer1 = new System.Windows.Forms.SplitContainer();
             this.splitContainer2 = new System.Windows.Forms.SplitContainer();
+            this.TexEditorSearchBox = new System.Windows.Forms.TextBox();
             this.TexEditorListView = new System.Windows.Forms.ListView();
             this.ColumnIndex = new System.Windows.Forms.ColumnHeader();
             this.ColumnKey = new System.Windows.Forms.ColumnHeader();
             this.ColumnCollectionName = new System.Windows.Forms.ColumnHeader();
             this.ColumnCompression = new System.Windows.Forms.ColumnHeader();
-            this.TexEditorPropertyGrid = new System.Windows.Forms.PropertyGrid();
+            this.TexEditorPropertyGrid = new Binary.UI.OrderedPropertyGrid();
             this.panel1 = new System.Windows.Forms.Panel();
             this.TexEditorImage = new System.Windows.Forms.PictureBox();
             this.AddTextureDialog = new System.Windows.Forms.OpenFileDialog();
@@ -83,7 +87,7 @@
             // 
             // TexEditorTexturesStrip
             // 
-            this.TexEditorTexturesStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.TexEditorAddTextureItem, this.TexEditorRemoveTextureItem, this.TexEditorCopyTextureItem, this.TexEditorReplaceTextureItem, this.TexEditorExportTextureItem });
+            this.TexEditorTexturesStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.TexEditorAddTextureItem, this.TexEditorRemoveTextureItem, this.TexEditorCopyTextureItem, this.TexEditorSeparator1, this.TexEditorReplaceTextureItem, this.TexEditorExportTextureItem });
             this.TexEditorTexturesStrip.Name = "TexEditorTexturesStrip";
             this.TexEditorTexturesStrip.Size = new System.Drawing.Size(62, 20);
             this.TexEditorTexturesStrip.Text = "Textures";
@@ -130,7 +134,7 @@
             // 
             // TexEditorOptionsStrip
             // 
-            this.TexEditorOptionsStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.TexEditorExportAllItem, this.TexEditorImportFromItem, this.TexEditorFindReplaceItem });
+            this.TexEditorOptionsStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.TexEditorExportAllItem, this.TexEditorImportFromItem, this.TexEditorSeparator2, this.TexEditorFindReplaceItem });
             this.TexEditorOptionsStrip.Name = "TexEditorOptionsStrip";
             this.TexEditorOptionsStrip.Size = new System.Drawing.Size(61, 20);
             this.TexEditorOptionsStrip.Text = "Options";
@@ -161,7 +165,7 @@
             // 
             // TexEditorToolsStrip
             // 
-            this.TexEditorToolsStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.TexEditorAnimationsItem, this.TexEditorTexturePagesItem, this.TexEditorHasherItem, this.TexEditorRaiderItem });
+            this.TexEditorToolsStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.TexEditorAnimationsItem, this.TexEditorTexturePagesItem, this.TexEditorSeparator3, this.TexEditorHasherItem, this.TexEditorRaiderItem });
             this.TexEditorToolsStrip.Name = "TexEditorToolsStrip";
             this.TexEditorToolsStrip.Size = new System.Drawing.Size(46, 20);
             this.TexEditorToolsStrip.Text = "Tools";
@@ -231,6 +235,7 @@
             // 
             // splitContainer2.Panel1
             // 
+            this.splitContainer2.Panel1.Controls.Add(this.TexEditorSearchBox);
             this.splitContainer2.Panel1.Controls.Add(this.TexEditorListView);
             this.splitContainer2.Panel1MinSize = 200;
             // 
@@ -243,19 +248,31 @@
             this.splitContainer2.SplitterWidth = 5;
             this.splitContainer2.TabIndex = 0;
             // 
+            // TexEditorSearchBox
+            // 
+            this.TexEditorSearchBox.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
+            this.TexEditorSearchBox.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.TexEditorSearchBox.Location = new System.Drawing.Point(12, 3);
+            this.TexEditorSearchBox.Name = "TexEditorSearchBox";
+            this.TexEditorSearchBox.PlaceholderText = "Search by name or hash (Ctrl+F)";
+            this.TexEditorSearchBox.Size = new System.Drawing.Size(514, 23);
+            this.TexEditorSearchBox.TabIndex = 0;
+            this.TexEditorSearchBox.TextChanged += this.TexEditorSearchBox_TextChanged;
+            this.TexEditorSearchBox.KeyDown += this.TexEditorSearchBox_KeyDown;
+            // 
             // TexEditorListView
             // 
             this.TexEditorListView.Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
             this.TexEditorListView.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.TexEditorListView.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] { this.ColumnIndex, this.ColumnKey, this.ColumnCollectionName, this.ColumnCompression });
             this.TexEditorListView.FullRowSelect = true;
-            this.TexEditorListView.Location = new System.Drawing.Point(12, 3);
+            this.TexEditorListView.Location = new System.Drawing.Point(12, 30);
             this.TexEditorListView.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
             this.TexEditorListView.MultiSelect = false;
             this.TexEditorListView.Name = "TexEditorListView";
             this.TexEditorListView.OwnerDraw = true;
-            this.TexEditorListView.Size = new System.Drawing.Size(514, 261);
-            this.TexEditorListView.TabIndex = 0;
+            this.TexEditorListView.Size = new System.Drawing.Size(514, 234);
+            this.TexEditorListView.TabIndex = 1;
             this.TexEditorListView.UseCompatibleStateImageBehavior = false;
             this.TexEditorListView.View = System.Windows.Forms.View.Details;
             this.TexEditorListView.ColumnClick += this.TexEditorListView_ColumnClick;
@@ -317,12 +334,12 @@
             // 
             // AddTextureDialog
             // 
-            this.AddTextureDialog.Filter = "Direct Draw Surface Files|*.dds";
+            this.AddTextureDialog.Filter = Binary.UI.TextureImport.Filter;
             this.AddTextureDialog.FileOk += this.AddTextureDialog_FileOk;
             // 
             // ReplaceTextureDialog
             // 
-            this.ReplaceTextureDialog.Filter = "Direct Draw Surface Files|*.dds";
+            this.ReplaceTextureDialog.Filter = Binary.UI.TextureImport.Filter;
             this.ReplaceTextureDialog.FileOk += this.ReplaceTextureDialog_FileOk;
             // 
             // TextureEditor
@@ -365,8 +382,9 @@
 		private System.Windows.Forms.ToolStripMenuItem TexEditorTexturesStrip;
 		private System.Windows.Forms.SplitContainer splitContainer1;
 		private System.Windows.Forms.SplitContainer splitContainer2;
+		private System.Windows.Forms.TextBox TexEditorSearchBox;
 		private System.Windows.Forms.ListView TexEditorListView;
-		private System.Windows.Forms.PropertyGrid TexEditorPropertyGrid;
+		private Binary.UI.OrderedPropertyGrid TexEditorPropertyGrid;
 		private System.Windows.Forms.PictureBox TexEditorImage;
 		private System.Windows.Forms.ToolStripMenuItem TexEditorAddTextureItem;
 		private System.Windows.Forms.ToolStripMenuItem TexEditorRemoveTextureItem;
@@ -390,5 +408,8 @@
 		private System.Windows.Forms.OpenFileDialog ReplaceTextureDialog;
 		private System.Windows.Forms.Panel panel1;
 		private System.Windows.Forms.SaveFileDialog ExportTextureDialog;
+		private System.Windows.Forms.ToolStripSeparator TexEditorSeparator1;
+		private System.Windows.Forms.ToolStripSeparator TexEditorSeparator2;
+		private System.Windows.Forms.ToolStripSeparator TexEditorSeparator3;
 	}
 }

@@ -74,7 +74,7 @@
             this.LanMakerGame.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.LanMakerGame.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.LanMakerGame.FormattingEnabled = true;
-            this.LanMakerGame.Items.AddRange(new object[] { "Carbon", "MostWanted", "Prostreet", "Undercover", "Underground1", "Underground2", "World" });
+            this.LanMakerGame.Items.AddRange(new object[] { "Carbon", "MostWanted", "Prostreet", "Undercover", "Underground1", "Underground2", "World", "HotPursuit2" });
             this.LanMakerGame.Location = new System.Drawing.Point(359, 43);
             this.LanMakerGame.Name = "LanMakerGame";
             this.LanMakerGame.Size = new System.Drawing.Size(220, 23);

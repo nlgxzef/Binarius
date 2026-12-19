@@ -10,6 +10,7 @@ using Nikki.Reflection.Enum;
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -27,6 +28,7 @@ namespace Binary
         private ToolStripMenuItem _fileAddItem;
         private ToolStripMenuItem _fileCreateItem;
         private ToolStripMenuItem _fileRenameItem;
+        private ToolStripMenuItem _fileSaveItem;
         private ToolStripMenuItem _fileCloseItem;
         private ToolStripMenuItem _fileDeleteItem;
 
@@ -38,12 +40,13 @@ namespace Binary
             this._fileAddItem = new ToolStripMenuItem("Add File...", null, this.FileAddItem_Click);
             this._fileCreateItem = new ToolStripMenuItem("Create Empty File...", null, this.FileCreateItem_Click);
             this._fileRenameItem = new ToolStripMenuItem("Rename File...", null, this.FileRenameItem_Click);
+            this._fileSaveItem = new ToolStripMenuItem("Save File", null, this.FileSaveItem_Click);
             this._fileCloseItem = new ToolStripMenuItem("Close File", null, this.FileCloseItem_Click);
             this._fileDeleteItem = new ToolStripMenuItem("Delete from Disk...", null, this.FileDeleteItem_Click);
 
             this.EditorContextMenu.Items.AddRange(new ToolStripItem[]
             {
-                this._fileSeparator, this._fileAddItem, this._fileCreateItem, this._fileRenameItem, this._fileCloseItem, this._fileDeleteItem,
+                this._fileSeparator, this._fileAddItem, this._fileCreateItem, this._fileRenameItem, this._fileSaveItem, this._fileCloseItem, this._fileDeleteItem,
             });
 
             this.EditorContextMenu.Opening += this.EditorContextMenu_OpeningFiles;
@@ -127,7 +130,7 @@ namespace Binary
 
             foreach (ToolStripItem item in new ToolStripItem[]
             {
-                this._fileSeparator, this._fileAddItem, this._fileCreateItem, this._fileRenameItem, this._fileCloseItem, this._fileDeleteItem,
+                this._fileSeparator, this._fileAddItem, this._fileCreateItem, this._fileRenameItem, this._fileSaveItem, this._fileCloseItem, this._fileDeleteItem,
             })
             {
                 item.BackColor = theme.Colors.MenuItemBackColor;
@@ -151,8 +154,9 @@ namespace Binary
             var fileNode = loaded && this.EditorTreeView.SelectedNode is TreeNode node && node.Parent is null;
 
             this._fileAddItem.Enabled = loaded;
-            this._fileCreateItem.Enabled = loaded;
+            this._fileCreateItem.Enabled = loaded && (this.LooseFiles is null || this.Profile.Build != null); // else its game can't be told
             this._fileRenameItem.Enabled = fileNode;
+            this._fileSaveItem.Enabled = fileNode;
             this._fileCloseItem.Enabled = fileNode;
             this._fileDeleteItem.Enabled = fileNode;
         }
@@ -182,6 +186,12 @@ namespace Binary
         {
             if (this.Profile is null) return;
 
+            if (this.LooseFiles != null)
+            {
+                this.BrowseLooseFiles();
+                return;
+            }
+
             using var dialog = new OpenFileDialog()
             {
                 AutoUpgradeEnabled = true,
@@ -198,17 +208,18 @@ namespace Binary
         }
 
         /// <summary>
-        /// Opens game files given as full paths. Files must be inside the game directory of the
-        /// loaded launcher and readable by Binarius. Asks whether to add opened files to the launcher.
+        /// Opens game files given as full paths. Files inside the game directory of the loaded launcher are opened
+        /// with it, and asks whether to add them to the launcher. Others are opened on their own, as loose files.
         /// </summary>
         internal void OpenGameFiles(IEnumerable<string> paths)
         {
-            if (this.Profile is null)
+            if (this.Profile is null || this.LooseFiles != null)
             {
-                this.ShowMessage("Open Game Files", "Loading loose files is not supported. Please load a launcher first (Main > Load Files). Dropped files must belong to the game folder of the loaded launcher.");
+                this.AskOpenLooseFiles(paths);
                 return;
             }
 
+            var outside = new List<string>();
             var opened = new List<SynchronizedDatabase>();
             var problems = new List<string>();
             string select = null;
@@ -228,7 +239,7 @@ namespace Binary
 
                 if (rel is null)
                 {
-                    problems.Add($"{Path.GetFileName(path)}: the file is not inside the game folder of the loaded launcher ({this.Profile.Directory}).");
+                    outside.Add(path);
                     continue;
                 }
 
@@ -276,14 +287,18 @@ namespace Binary
                 this.WarnEmptyFiles(opened);
                 this.AskAddToLauncher(opened.Select(_ => _.Filename).ToArray());
             }
+
+            if (outside.Count > 0) this.AskOpenOnTheirOwn(outside);
         }
 
         /// <summary>
-        /// Tells which of the files were empty on disk when they were opened.
+        /// Tells which of the files were empty on disk when they were opened, unless the warning is disabled.
         /// </summary>
         internal void WarnEmptyFiles(IEnumerable<SynchronizedDatabase> files)
         {
-            var empty = files.Where(_ => IsEmptyOnDisk(_.Filename)).Select(_ => _.Filename).ToList();
+            if (Configurations.Default.DisableEmptyFileWarning) return;
+
+            var empty = files.Where(IsEmptyOnDisk).Select(_ => _.Filename).ToList();
             if (empty.Count == 0) return;
 
             var list = String.Join(Environment.NewLine, empty.Select(_ => "  " + _));
@@ -293,11 +308,11 @@ namespace Binary
                 "Saving writes whatever you add to them.");
         }
 
-        private bool IsEmptyOnDisk(string rel)
+        private static bool IsEmptyOnDisk(SynchronizedDatabase sdb)
         {
             try
             {
-                var full = SaveRedirect.Read(Path.Combine(this.Profile.Directory, rel));
+                var full = SaveRedirect.Read(sdb.FullPath);
                 return File.Exists(full) && new FileInfo(full).Length == 0;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
@@ -315,7 +330,8 @@ namespace Binary
             var root = this.EditorTreeView.SelectedNode;
             while (root?.Parent != null) root = root.Parent;
             var folder = root != null && this.Profile.Find(root.Text) is SynchronizedDatabase selected
-                ? Path.GetDirectoryName(selected.Filename) : String.Empty;
+                ? Path.GetDirectoryName(selected.Filename)
+                : this.LooseFiles != null && this.Profile.Count > 0 ? Path.GetDirectoryName(this.Profile[0].Filename) : String.Empty;
             var name = String.IsNullOrEmpty(folder) ? "NEW_FILE.BIN" : Path.Combine(folder, "NEW_FILE.BIN");
             var line = $"new negate \"{name}\"";
 
@@ -326,11 +342,13 @@ namespace Binary
             var at = prompt.Text.LastIndexOf(line, StringComparison.Ordinal) + "new negate \"".Length;
             prompt.Focus();
             prompt.Select(at, name.Length);
-            this.EditorStatusLabel.Text = "Type the name of the new file (a path in the game folder) and run the line. 'negate' leaves a file that already exists as it is.";
+            this.EditorStatusLabel.Text = $"Type the name of the new file ({(this.LooseFiles is null ? "a path in the game folder" : "its full path")}) and run the line. 'negate' leaves a file that already exists as it is.";
         }
 
         private void AskAddToLauncher(string[] rels)
         {
+            if (this.LooseFiles != null) return;
+
             var missing = rels.Where(_ => !this.LauncherContains(_)).ToArray();
             if (missing.Length == 0) return;
 
@@ -351,13 +369,15 @@ namespace Binary
 
         /// <summary>
         /// Loads a game file into a new <see cref="SynchronizedDatabase"/> without adding it to the profile.
-        /// Rejects files Binarius cannot read.
+        /// Rejects files Binarius cannot read. <paramref name="like"/> is a file of the same game and build, for
+        /// loose files, whose names are full paths.
         /// </summary>
-        private bool TryLoadGameFile(string rel, out SynchronizedDatabase sdb, out string error)
+        private bool TryLoadGameFile(string rel, out SynchronizedDatabase sdb, out string error, SynchronizedDatabase like = null)
         {
             sdb = null;
             error = null;
-            var full = SaveRedirect.Read(Path.Combine(this.Profile.Directory, rel));
+            var folder = this.LooseFiles is null ? this.Profile.Directory : Path.GetDirectoryName(rel);
+            var full = SaveRedirect.Read(Path.Combine(folder, rel));
 
             if (!File.Exists(full))
             {
@@ -373,7 +393,7 @@ namespace Binary
                     return false;
                 }
 
-                var result = new SynchronizedDatabase(this.Profile.GameINT, this.Profile.Directory, rel, this.Profile.Build);
+                var result = new SynchronizedDatabase(like?.Database.GameINT ?? this.Profile.GameINT, folder, rel, like?.Build ?? this.Profile.Build);
                 result.Load();
                 sdb = result;
                 return true;
@@ -487,9 +507,12 @@ namespace Binary
             var oldRel = sdb.Filename;
             var oldFull = sdb.FullPath;
 
-            using (var input = new Input("Enter the new file name, relative to the game folder:",
+            var loose = this.LooseFiles != null;
+
+            using (var input = new Input(loose ? "Enter the new file name:" : "Enter the new file name, relative to the game folder:",
                 _ => this.ResolveNewName(_, oldRel, out _, out _) is null,
-                "The new name must be a path inside the game folder that is not already used, for example GLOBAL\\GLOBALB_NEW.LZC.",
+                loose ? "The new name must be a full path, or a file name in the same folder, that is not already used."
+                    : "The new name must be a path inside the game folder that is not already used, for example GLOBAL\\GLOBALB_NEW.LZC.",
                 oldRel))
             {
                 input.Text = "Rename File";
@@ -542,7 +565,7 @@ namespace Binary
 
             if (what.Value == 0 || what.Value == 1)
             {
-                if (!this.TryLoadGameFile(newRel, out var copy, out var error))
+                if (!this.TryLoadGameFile(newRel, out var copy, out var error, sdb))
                 {
                     this.WriteLineToEndCommandPrompt(commands);
                     this.ShowMessage("Copy File", $"The copy was created, but it could not be opened. {error}");
@@ -556,8 +579,8 @@ namespace Binary
                     this.EditLauncher(files => ReplaceInList(files, oldRel, newRel));
                 }
 
-                this.Profile.Add(copy);
-                commands.Add($"new negate {Quote(copy.Filename)}");
+                this.AddGameFile(copy, newFull);
+                if (this.Profile.Build != null) commands.Add($"new negate {Quote(copy.Filename)}"); // else it can't tell the game
                 select = copy.Filename;
             }
 
@@ -576,6 +599,7 @@ namespace Binary
             // Already saved before renaming, so the old database can be dropped without saving
             this.Profile.Remove(sdb);
             this.EditLauncher(files => ReplaceInList(files, oldRel, newRel));
+            if (this.LooseFiles != null) RemoveRecentLooseFile(oldFull);
 
             var commands = new List<string>()
             {
@@ -586,10 +610,10 @@ namespace Binary
 
             var select = (string)null;
 
-            if (this.TryLoadGameFile(newRel, out var moved, out var error))
+            if (this.TryLoadGameFile(newRel, out var moved, out var error, sdb))
             {
-                this.Profile.Add(moved);
-                commands.Add($"new negate {Quote(moved.Filename)}");
+                this.AddGameFile(moved, newFull);
+                if (this.Profile.Build != null) commands.Add($"new negate {Quote(moved.Filename)}"); // else it can't tell the game
                 select = moved.Filename;
             }
             else
@@ -600,6 +624,19 @@ namespace Binary
             this.LoadTreeView(select);
             this.WriteLineToEndCommandPrompt(commands);
             this.EditorStatusLabel.Text = $"Moved {oldRel} to {newRel}";
+        }
+
+        // Adds a copied or renamed file to the open ones
+        private void AddGameFile(SynchronizedDatabase sdb, string full)
+        {
+            if (this.LooseFiles is null)
+            {
+                this.Profile.Add(sdb);
+                return;
+            }
+
+            this.LooseFiles.Add(sdb, full);
+            AddRecentLooseFiles(new[] { (full, sdb.Database.GameINT, sdb.Build) });
         }
 
         /// <summary>
@@ -618,8 +655,9 @@ namespace Binary
 
             try
             {
-                var full = SaveRedirect.ToOriginal(Path.GetFullPath(Path.IsPathRooted(value) ? value : Path.Combine(this.Profile.Directory, value)));
-                var rel = this.GetRelativeGamePath(full);
+                var full = SaveRedirect.ToOriginal(Path.GetFullPath(Path.IsPathRooted(value) ? value
+                    : Path.Combine(this.LooseFiles is null ? this.Profile.Directory : Path.GetDirectoryName(this.LooseFiles.GetOpenedPath(this.Profile.Find(oldRel))), value)));
+                var rel = this.LooseFiles is null ? this.GetRelativeGamePath(full) : full;
 
                 if (rel is null) return "The new file must be inside the game folder.";
                 if (String.Equals(rel, oldRel, StringComparison.OrdinalIgnoreCase)) return "The new name is the same as the current one.";
@@ -639,6 +677,38 @@ namespace Binary
         #endregion
 
         #region Close / Delete
+
+        // Saves only this file, which stays open; the other files keep their changes unsaved
+        private void FileSaveItem_Click(object sender, EventArgs e)
+        {
+            var sdb = this.GetSelectedFile();
+            if (sdb is null) return;
+
+            string warning;
+            var watch = Stopwatch.StartNew();
+            this.EditorStatusLabel.Text = "Saving... Please wait...";
+
+            try
+            {
+                warning = this.Profile.SaveOne(sdb.Filename);
+            }
+            catch (Exception ex)
+            {
+                this.EditorStatusLabel.Text = $"Saving {sdb.Filename} failed. Its changes are still unsaved.";
+                this.ShowMessage("Save File", $"{sdb.Filename} could not be saved: {ex.GetLowestMessage()}");
+                return;
+            }
+
+            watch.Stop();
+            this.ShowCollectionsAddedBySaving();
+            if (this.EditorPropertyGrid.SelectedObject is FileProperties) this.EditorPropertyGrid.Refresh(); // its size and date changed
+            this.ShowModifiedFiles();
+
+            this.EditorStatusLabel.Text = $"Saved {(this.LooseFiles is null ? sdb.Filename : sdb.FullPath)} | Saving Time: {watch.ElapsedMilliseconds}ms" +
+                (SaveRedirect.Active ? $" | Saved to {SaveRedirect.Output}" : String.Empty);
+
+            if (warning != null) this.ShowMessage("Warning", $"The file was saved, with a warning: {warning}");
+        }
 
         private void FileCloseItem_Click(object sender, EventArgs e)
         {
@@ -685,9 +755,10 @@ namespace Binary
 
             var text = (SaveRedirect.Active
                 ? $"Delete {sdb.Filename}? Binarius cannot write to the game folder, so it removes its copy on the Desktop and lists the original as one to delete."
+                : this.LooseFiles != null ? $"Permanently delete {sdb.Filename}?"
                 : $"Permanently delete {sdb.Filename} from the game folder?") + Environment.NewLine + Environment.NewLine +
                 "Warning: this cannot be undone, and deleting a game file may break the game. " +
-                "Unsaved changes to this file are lost, and it is removed from the launcher.";
+                (this.LooseFiles != null ? "Unsaved changes to this file are lost." : "Unsaved changes to this file are lost, and it is removed from the launcher.");
 
             using var prompt = new Choice("Delete File", text, new[] { "Delete from disk", "Cancel" }, 1, 1);
             prompt.ShowDialog(this);
@@ -762,6 +833,8 @@ namespace Binary
 
         private bool LauncherContains(string rel)
         {
+            if (this.LooseFiles != null) return false;
+
             try
             {
                 Launch.Deserialize(Configurations.Default.LaunchFile, out var launch);
@@ -779,6 +852,8 @@ namespace Binary
         /// </summary>
         private void EditLauncher(Func<List<string>, bool> edit)
         {
+            if (this.LooseFiles != null) return; // the last launcher stays as it is
+
             var path = Configurations.Default.LaunchFile;
 
             try

@@ -46,7 +46,7 @@ namespace Binary.Prompt
             this.BackColor = theme.Colors.MainBackColor;
             this.ForeColor = theme.Colors.MainForeColor;
 
-            this._label = new Label() { Text = text ?? String.Empty, ForeColor = theme.Colors.LabelTextColor };
+            this._label = new Label() { Text = text ?? String.Empty, ForeColor = theme.Colors.LabelTextColor, UseMnemonic = false };
             this.Controls.Add(this._label);
 
             if (checkText != null)

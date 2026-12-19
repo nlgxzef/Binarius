@@ -30,6 +30,8 @@
         {
             this.components = new System.ComponentModel.Container();
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(AnimationEditor));
+            this.AnimEditorSeparator2 = new System.Windows.Forms.ToolStripSeparator();
+            this.AnimEditorSeparator1 = new System.Windows.Forms.ToolStripSeparator();
             this.AnimEditorMenuStrip = new System.Windows.Forms.CustomMenuStrip();
             this.AnimEditorAnimationsStrip = new System.Windows.Forms.ToolStripMenuItem();
             this.AnimEditorAddAnimationItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -49,7 +51,7 @@
             this.ColumnKey = new System.Windows.Forms.ColumnHeader();
             this.ColumnName = new System.Windows.Forms.ColumnHeader();
             this.ColumnFrames = new System.Windows.Forms.ColumnHeader();
-            this.AnimEditorPropertyGrid = new System.Windows.Forms.PropertyGrid();
+            this.AnimEditorPropertyGrid = new Binary.UI.OrderedPropertyGrid();
             this.AnimEditorPreview = new Binary.UI.BufferedPanel();
             this.AnimEditorPrevButton = new System.Windows.Forms.Button();
             this.AnimEditorPlayButton = new System.Windows.Forms.Button();
@@ -82,7 +84,7 @@
             //
             // AnimEditorAnimationsStrip
             //
-            this.AnimEditorAnimationsStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.AnimEditorAddAnimationItem, this.AnimEditorRemoveAnimationItem, this.AnimEditorMoveUpItem, this.AnimEditorMoveDownItem });
+            this.AnimEditorAnimationsStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.AnimEditorAddAnimationItem, this.AnimEditorRemoveAnimationItem, this.AnimEditorSeparator1, this.AnimEditorMoveUpItem, this.AnimEditorMoveDownItem });
             this.AnimEditorAnimationsStrip.Name = "AnimEditorAnimationsStrip";
             this.AnimEditorAnimationsStrip.Size = new System.Drawing.Size(80, 20);
             this.AnimEditorAnimationsStrip.Text = "Animations";
@@ -121,7 +123,7 @@
             //
             // AnimEditorFramesStrip
             //
-            this.AnimEditorFramesStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.AnimEditorAddFrameItem, this.AnimEditorReplaceFrameItem, this.AnimEditorRemoveFrameItem, this.AnimEditorMoveFrameEarlierItem, this.AnimEditorMoveFrameLaterItem });
+            this.AnimEditorFramesStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.AnimEditorAddFrameItem, this.AnimEditorReplaceFrameItem, this.AnimEditorRemoveFrameItem, this.AnimEditorSeparator2, this.AnimEditorMoveFrameEarlierItem, this.AnimEditorMoveFrameLaterItem });
             this.AnimEditorFramesStrip.Name = "AnimEditorFramesStrip";
             this.AnimEditorFramesStrip.Size = new System.Drawing.Size(57, 20);
             this.AnimEditorFramesStrip.Text = "Frames";
@@ -407,7 +409,7 @@
         private System.Windows.Forms.ColumnHeader ColumnKey;
         private System.Windows.Forms.ColumnHeader ColumnName;
         private System.Windows.Forms.ColumnHeader ColumnFrames;
-        private System.Windows.Forms.PropertyGrid AnimEditorPropertyGrid;
+        private Binary.UI.OrderedPropertyGrid AnimEditorPropertyGrid;
         private Binary.UI.BufferedPanel AnimEditorPreview;
         private System.Windows.Forms.Button AnimEditorPrevButton;
         private System.Windows.Forms.Button AnimEditorPlayButton;
@@ -416,5 +418,7 @@
         private System.Windows.Forms.TrackBar AnimEditorFrameBar;
         private System.Windows.Forms.Label AnimEditorFrameLabel;
         private System.Windows.Forms.Timer AnimEditorTimer;
+        private System.Windows.Forms.ToolStripSeparator AnimEditorSeparator1;
+        private System.Windows.Forms.ToolStripSeparator AnimEditorSeparator2;
     }
 }

@@ -51,9 +51,9 @@ namespace Binary.Interact
             }
             else
             {
-                // Plain by default where the collection allows it
-                this.Serialized = false;
-                this.ExportSerialized.Checked = false;
+                // As chosen in the settings (plain by default) where the collection allows it
+                this.Serialized = Configurations.Default.ExportSerialized;
+                this.ExportSerialized.Checked = this.Serialized;
             }
         }
 

@@ -37,13 +37,24 @@ namespace Binary
         private BaseProfile Profile { get; set; }
         private readonly List<Form> _openforms;
         private const string space = " ";
-        private bool _edited = false;
+
+        // Saving failed, so what is on disk may not be what was saved
+        private bool _saveFailed = false;
+
+        // Whether there is anything to save
+        private bool _edited => this._saveFailed || (this.Profile?.Any(_ => _.Modified) ?? false);
 
         /// <summary>
         /// Launcher to load instead of the last one.
         /// </summary>
         [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         internal string StartLauncher { get; set; }
+
+        /// <summary>
+        /// True to open without loading the launcher that was open last. <see cref="StartLauncher"/> still loads.
+        /// </summary>
+        [Browsable(false), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        internal bool SkipLastLauncher { get; set; }
 
         private Color HighlightColor1 { get; set; }
         private Color HighlightColor2 { get; set; }
@@ -54,6 +65,8 @@ namespace Binary
             this._openforms = new List<Form>();
             this.InitializeComponent();
             this.InitializeFileFeatures();
+            this.InitializeCopyToFile();
+            this.EditorTreeView.HandleCreated += (s, e) => this.BeginInvoke(new Action(this.ShowModifiedFiles));
             this.EMSScriptingConvertCarTypeInfo.Enabled = false; // until a launcher is loaded
             this.EMSToolsCompareInstall.Enabled = false;
             this.splitContainer2.FixedPanel = FixedPanel.Panel1;
@@ -68,7 +81,7 @@ namespace Binary
             {
                 if (lines.Count == 0) return;
                 this.WriteLineToEndCommandPrompt(lines);
-                this._edited = true;
+                this.MarkEdited();
                 this.BeginInvoke(new Action(() => this.EditorPropertyGrid.Refresh()));
             };
         }
@@ -124,10 +137,18 @@ namespace Binary
             this.EMSMainNewLauncher.ForeColor = theme.Colors.MenuItemForeColor;
             this.EMSMainLoadFiles.BackColor = theme.Colors.MenuItemBackColor;
             this.EMSMainLoadFiles.ForeColor = theme.Colors.MenuItemForeColor;
+            this.EMSMainOpenLoose.BackColor = theme.Colors.MenuItemBackColor;
+            this.EMSMainOpenLoose.ForeColor = theme.Colors.MenuItemForeColor;
+            this.EMSMainRecentLaunchers.BackColor = theme.Colors.MenuItemBackColor;
+            this.EMSMainRecentLaunchers.ForeColor = theme.Colors.MenuItemForeColor;
+            this.EMSMainRecentLoose.BackColor = theme.Colors.MenuItemBackColor;
+            this.EMSMainRecentLoose.ForeColor = theme.Colors.MenuItemForeColor;
             this.EMSMainReloadFiles.BackColor = theme.Colors.MenuItemBackColor;
             this.EMSMainReloadFiles.ForeColor = theme.Colors.MenuItemForeColor;
             this.EMSMainSaveFiles.BackColor = theme.Colors.MenuItemBackColor;
             this.EMSMainSaveFiles.ForeColor = theme.Colors.MenuItemForeColor;
+            this.EMSMainSaveAsLauncher.BackColor = theme.Colors.MenuItemBackColor;
+            this.EMSMainSaveAsLauncher.ForeColor = theme.Colors.MenuItemForeColor;
             this.EMSMainImportEndscript.BackColor = theme.Colors.MenuItemBackColor;
             this.EMSMainImportEndscript.ForeColor = theme.Colors.MenuItemForeColor;
             this.EMSMainExit.BackColor = theme.Colors.MenuItemBackColor;
@@ -302,22 +323,27 @@ namespace Binary
 
         private void ToggleControlsAfterLoad(bool enable)
         {
+            // Loose files: what needs the whole game needs them all from the same one
+            if (this.LooseFiles != null && this.Profile.Count == 0) enable = false;
+            var whole = enable && (this.LooseFiles is null || this.Profile.Directory != null);
+
             this.EMSMainReloadFiles.Enabled = enable;
             this.EMSMainSaveFiles.Enabled = enable;
             this.EMSMainImportEndscript.Enabled = enable;
             this.EMSOptionsCreate.Enabled = enable;
             this.EMSOptionsRestore.Enabled = enable;
-            this.EMSOptionsUnlock.Enabled = enable;
-            this.EMSOptionsExtractUnlock.Enabled = enable;
-            this.EMSOptionsSpeedReflect.Enabled = enable;
+            this.EMSOptionsUnlock.Enabled = whole;
+            this.EMSOptionsExtractUnlock.Enabled = whole;
+            this.EMSOptionsSpeedReflect.Enabled = whole;
             // Grayed out when the game folder has no executable to start (and for NFS World, which Binarius cannot start)
-            this.EMSWindowsRun.Enabled = enable && this.Profile?.Count > 0 &&
-                Utils.GetGameExecutable(this.Profile.GameINT, this.Profile.Build, this.Profile[0].Folder) != null;
-            this.EMSWindowsOpenDir.Enabled = enable;
+            this.EMSWindowsRun.Enabled = whole && this.Profile?.Count > 0 &&
+                Utils.GetGameExecutable(this.Profile.GameINT, this.Profile.Build, this.Profile.Directory) != null;
+            this.EMSWindowsOpenDir.Enabled = whole;
 
             // The converter is for Underground 1 and 2 endscripts
-            this.EMSScriptingConvertCarTypeInfo.Enabled = enable && this.Profile != null;
-            this.EMSToolsCompareInstall.Enabled = enable && this.Profile != null;
+            this.EMSScriptingConvertCarTypeInfo.Enabled = enable && this.Profile != null && this.Profile.GameINT != GameINT.None;
+            this.EMSToolsCompareInstall.Enabled = whole && this.Profile != null;
+            this.EMSMainSaveAsLauncher.Enabled = whole && this.LooseFiles != null;
         }
 
         private void ManageButtonOpenEditor(IReflective reflective)
@@ -328,7 +354,10 @@ namespace Binary
                 TPKBlock or
                 DBModelPart or
                 GCareer or
-                VectorVinyl;
+                VectorVinyl or
+                VolumeMap or
+                CubeMap ||
+                FontAccess.IsFont(reflective);
         }
 
         private void ManageButtonAddNode(TreeNode node)
@@ -479,7 +508,7 @@ namespace Binary
 
             var manager = sdb.Database.GetManager(node.Parent.Text);
             this.scriptNodeToolStripMenuItem.Enabled =
-                manager != null &&
+                manager != null && !FileBase.IsExperimental(manager) && // writes no commands
                 !typeof(FNGroup).IsAssignableFrom(manager.CollectionType);
         }
 
@@ -577,6 +606,14 @@ namespace Binary
 
         private void EMSMainReloadFiles_Click(object sender, EventArgs e)
         {
+            if (this.LooseFiles != null)
+            {
+
+                if (this.ConfirmLosingChanges("reload the files")) this.ReloadLooseFiles();
+                return;
+
+            }
+
             string file = Configurations.Default.LaunchFile;
 
             if (File.Exists(file))
@@ -800,7 +837,8 @@ namespace Binary
 
                     }
 
-                    this.LoadProfile(Configurations.Default.LaunchFile, true);
+                    if (this.LooseFiles != null) this.ReloadLooseFiles();
+                    else this.LoadProfile(Configurations.Default.LaunchFile, true);
 
                     _ = MessageBox.Show("All backups have been successfully restored.", "Success",
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -832,7 +870,7 @@ namespace Binary
                 if (this.Profile?.Count > 0)
                 {
 
-                    string path = this.Profile[0].Folder;
+                    string path = this.Profile.Directory;
 
                     int unlocked = UnlockMemoryCommand.UnlockAll(path);
 
@@ -882,7 +920,7 @@ namespace Binary
                 if (this.Profile?.Count > 0)
                 {
 
-                    string path = this.Profile[0].Folder;
+                    string path = this.Profile.Directory;
 
                     // Without memory files there is nothing to copy out or unlock
                     if (!MemoryExtractor.MemoryFiles.Any(memory => SaveRedirect.FileExists(Path.Combine(path, memory))))
@@ -1026,9 +1064,13 @@ namespace Binary
         {
             var settings = new Interact.Options() { StartPosition = FormStartPosition.CenterScreen };
             this._openforms.Add(settings);
+            var theme = Configurations.Default.ThemeFile;
             settings.ShowDialog();
 
-            if (settings.DialogResult == DialogResult.OK)
+            // The theme can be changed from there too
+            if (Configurations.Default.ThemeFile != theme) this.ToggleTheme();
+
+            if (settings.DialogResult == DialogResult.OK && this.Profile != null)
             {
                 // Refresh tree view if Hide Empty Managers option was changed
                 foreach (var sdb in this.Profile)
@@ -1110,6 +1152,12 @@ namespace Binary
                 }
 
             }
+            else if (result == eCommandType.update_file)
+            {
+
+                this.EditorPropertyGrid.Refresh();
+
+            }
             else if (result == eCommandType.update_collection)
             {
 
@@ -1136,6 +1184,8 @@ namespace Binary
                 this.LoadTreeView(this.EditorTreeView.SelectedNode?.FullPath);
 
             }
+
+            this.ShowModifiedFiles();
         }
 
         private void EMSScriptingRunAll_Click(object sender, EventArgs e)
@@ -1205,7 +1255,7 @@ namespace Binary
 
                 var item = this.EditorPropertyGrid.SelectedGridItem;
                 string path = this.EditorTreeView.SelectedNode.FullPath;
-                string property = item.Label;
+                string property = item.Label.Trim();
                 object value = item.Value ?? String.Empty;
                 var type = value.GetType();
 
@@ -1218,6 +1268,13 @@ namespace Binary
                 if (type != typeof(string) && typeof(IEnumerable).IsAssignableFrom(type))
                 {
                     this.EditorStatusLabel.Text = $"Endscript can't script {property}: it is a list.";
+                    return;
+                }
+
+                if (this.EditorPropertyGrid.SelectedObject is FileProperties file)
+                {
+                    this.WriteLineToEndCommandPrompt(this.GenerateEndCommand(eCommandType.update_file, file.FileName,
+                        item.PropertyDescriptor.Name, value.ToString()));
                     return;
                 }
 
@@ -1250,7 +1307,8 @@ namespace Binary
             {
 
                 var sdb = this.Profile[i];
-                if (String.Equals(Path.GetFullPath(sdb.Folder).TrimEnd('\\', '/'), root, StringComparison.OrdinalIgnoreCase)) files.Add(sdb.Filename);
+                if (this.LooseFiles != null) files.Add(Path.GetRelativePath(root, sdb.FullPath));
+                else if (String.Equals(Path.GetFullPath(sdb.Folder).TrimEnd('\\', '/'), root, StringComparison.OrdinalIgnoreCase)) files.Add(sdb.Filename);
 
             }
 
@@ -1262,12 +1320,13 @@ namespace Binary
         {
             if (this.Profile is null || this._comparing) return;
 
-            Launch launch;
+            var launch = new Launch();
 
             try
             {
 
-                Launch.Deserialize(Configurations.Default.LaunchFile, out launch);
+                // Loose files have no launcher
+                if (this.LooseFiles is null) Launch.Deserialize(Configurations.Default.LaunchFile, out launch);
 
             }
             catch (Exception ex)
@@ -1343,7 +1402,7 @@ namespace Binary
 
             this.EditorStatusLabel.Text = $"Compared {result.ComparedFiles.Count} files: {result.Differences.Count} differences.";
 
-            var report = new CompareReport(result, launch.Links, Path.GetDirectoryName(Configurations.Default.LaunchFile))
+            var report = new CompareReport(result, launch.Links, this.LooseFiles != null ? null : Path.GetDirectoryName(Configurations.Default.LaunchFile))
             {
                 StartPosition = FormStartPosition.CenterScreen
             };
@@ -1371,7 +1430,7 @@ namespace Binary
 
                     }
 
-                    string path = this.Profile[0].Folder;
+                    string path = this.Profile.Directory;
                     var exe = Utils.GetGameExecutable(this.Profile.GameINT, this.Profile.Build, path)
                         ?? throw new FileNotFoundException("The game folder has no executable of the game to start.");
 
@@ -1429,7 +1488,7 @@ namespace Binary
 
                     }
 
-                    string path = this.Profile[0].Folder;
+                    string path = this.Profile.Directory;
 
                     string speedto = Path.Combine(this.Profile.Directory, @"scripts\SpeedReflect.asi");
                     SaveRedirect.CreateDirectory(Path.Combine(this.Profile.Directory, "scripts"));
@@ -1465,7 +1524,7 @@ namespace Binary
                 // Considering at least ONE file is currently open
                 if (this.Profile.Count > 0)
                 {
-                    string path = SaveRedirect.Active ? SaveRedirect.Output : this.Profile[0].Folder;
+                    string path = SaveRedirect.Active ? SaveRedirect.Output : this.Profile.Directory;
                     Process.Start("explorer.exe", path);
 
                 }
@@ -1519,7 +1578,7 @@ namespace Binary
                         this.EnsureManagerNode(this.EditorTreeView.SelectedNode);
                         if (!Utils.IsPending(this.EditorTreeView.SelectedNode) && this.EditorTreeView.SelectedNode.Nodes.Cast<TreeNode>().All(_ => _.Text != collection.CollectionName))
                             _ = this.EditorTreeView.SelectedNode.Nodes.Add(Utils.GetCollectionNodes(collection));
-                        this._edited = true;
+                        this.MarkEdited(fname);
                         break;
 
                     }
@@ -1561,7 +1620,7 @@ namespace Binary
                 string str = this.GenerateEndCommand(eCommandType.remove_collection, this.EditorTreeView.SelectedNode.FullPath);
                 this.WriteLineToEndCommandPrompt(str);
                 this.EditorTreeView.SelectedNode.Remove();
-                this._edited = true;
+                this.MarkEdited(fname);
 
             }
             catch (Exception ex)
@@ -1601,7 +1660,7 @@ namespace Binary
                         this.WriteLineToEndCommandPrompt(str);
                         var collection = manager[manager.IndexOf(input.Value)] as Collectable;
                         _ = this.EditorTreeView.SelectedNode.Parent.Nodes.Add(Utils.GetCollectionNodes(collection));
-                        this._edited = true;
+                        this.MarkEdited(fname);
                         this.AskReplaceInCopiedParts(fname, collection, cname);
                         break;
 
@@ -1652,7 +1711,7 @@ namespace Binary
                 this.EditorPropertyGrid.Refresh();
                 this.Show();
                 this.WriteLineToEndCommandPrompt(editor.Commands);
-                this._edited = true;
+                if (editor.Commands.Count > 0) this.MarkEdited(fname);
 
             }
             else if (collection is FNGroup fng)
@@ -1666,6 +1725,8 @@ namespace Binary
             else if (collection is TPKBlock tpk)
             {
 
+                var order = tpk.Textures.ToList(); // sorting its list writes no commands
+
                 using var editor = new TextureEditor(tpk, path)
                 {
                     WindowState = this.WindowState
@@ -1676,7 +1737,7 @@ namespace Binary
                 this.EditorPropertyGrid.Refresh();
                 this.Show();
                 this.WriteLineToEndCommandPrompt(editor.Commands);
-                this._edited = true;
+                if (editor.Commands.Count > 0 || editor.Edited || !order.SequenceEqual(tpk.Textures)) this.MarkEdited(fname);
 
             }
             else if (collection is STRBlock str)
@@ -1692,7 +1753,7 @@ namespace Binary
                 this.EditorPropertyGrid.Refresh();
                 this.Show();
                 this.WriteLineToEndCommandPrompt(editor.Commands);
-                this._edited = true;
+                if (editor.Commands.Count > 0) this.MarkEdited(fname);
 
             }
             else if (collection is GCareer gcr)
@@ -1708,11 +1769,61 @@ namespace Binary
                 this.EditorPropertyGrid.Refresh();
                 this.Show();
                 this.WriteLineToEndCommandPrompt(editor.Commands);
-                this._edited = true;
+                if (editor.Commands.Count > 0) this.MarkEdited(fname);
+
+            }
+            else if (FontAccess.IsFont(collection))
+            {
+
+                var font = (FontBase)collection;
+
+                using var editor = new FontEditor(font, path, fname,
+                    this.Profile.Where(_ => _.Database.GameINT == sdb.Database.GameINT).Select(_ => (_.Filename, _.Database)))
+                {
+                    WindowState = this.WindowState
+                };
+
+                this.Hide();
+                _ = editor.ShowDialog();
+                this.EditorTreeView.SelectedNode.Text = font.CollectionName;
+                this.EditorPropertyGrid.Refresh();
+                this.Show();
+                this.WriteLineToEndCommandPrompt(editor.Commands);
+                if (editor.Commands.Count > 0) this.MarkEdited(fname);
+
+            }
+            else if (collection is VolumeMap volume)
+            {
+
+                // shows its slices; it changes nothing
+                using var viewer = new VolumeMapViewer(volume)
+                {
+                    WindowState = this.WindowState
+                };
+
+                this.Hide();
+                _ = viewer.ShowDialog();
+                this.Show();
+
+            }
+            else if (collection is CubeMap cube)
+            {
+
+                // shows its faces; it changes nothing
+                using var viewer = new VolumeMapViewer(cube)
+                {
+                    WindowState = this.WindowState
+                };
+
+                this.Hide();
+                _ = viewer.ShowDialog();
+                this.Show();
 
             }
             else if (collection is VectorVinyl vinyl)
             {
+
+                var before = Serialize(vinyl); // its editor writes no commands
 
                 using var editor = new VectorEditor(vinyl)
                 {
@@ -1723,7 +1834,7 @@ namespace Binary
                 _ = editor.ShowDialog();
                 this.EditorPropertyGrid.Refresh();
                 this.Show();
-                this._edited = true;
+                if (!before.SequenceEqual(Serialize(vinyl))) this.MarkEdited(fname);
 
             }
         }
@@ -1743,7 +1854,7 @@ namespace Binary
 
             // Asks whether to export serialized and, in games with more than one build (NFS Carbon: PC, Arcade),
             // which build's layout to export in
-            var builds = GameBuilds.Of(this.Profile.GameINT);
+            var builds = GameBuilds.Of(sdb.Database.GameINT);
 
             using var exporter = new Exporter(manager.AllowsNoSerialization, builds)
             {
@@ -1775,6 +1886,12 @@ namespace Binary
                 {
                     dialog.DefaultExt = ".tpk";
                     dialog.Filter = "Texture Packages|*.tpk|" + dialog.Filter;
+                }
+                else if (collection is VolumeMap or CubeMap && !exporter.Serialized)
+                {
+                    // a plain export of a volume or cube map is its .dds file
+                    dialog.DefaultExt = ".dds";
+                    dialog.Filter = "DDS Files|*.dds|All Files|*.*";
                 }
 
                 if (DialogFolders.Show(dialog, nameof(Configurations.FolderExportCollection)) == DialogResult.OK)
@@ -1852,6 +1969,18 @@ namespace Binary
                     dialog.DefaultExt = ".tpk";
                     dialog.Filter = "Texture Packages|*.tpk|" + dialog.Filter;
                 }
+                else if (typeof(VolumeMap).IsAssignableFrom(manager.CollectionType))
+                {
+                    // a .dds volume texture, or a volume map exported serialized
+                    dialog.DefaultExt = ".dds";
+                    dialog.Filter = "Volume Maps|*.dds;*.bin|DDS Files|*.dds|" + dialog.Filter;
+                }
+                else if (typeof(CubeMap).IsAssignableFrom(manager.CollectionType))
+                {
+                    // a .dds cube texture, or a cube map exported serialized
+                    dialog.DefaultExt = ".dds";
+                    dialog.Filter = "Cube Maps|*.dds;*.bin|DDS Files|*.dds|" + dialog.Filter;
+                }
 
 
                 if (DialogFolders.Show(dialog, nameof(Configurations.FolderImportCollection)) == DialogResult.OK)
@@ -1867,8 +1996,8 @@ namespace Binary
                         manager.Import(type, br);
                         MessageBox.Show($"File {dialog.FileName} has been imported with type {type}", "Info",
                             MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        this.MarkEdited(fname);
                         this.LoadTreeView(this.EditorTreeView.SelectedNode.FullPath);
-                        this._edited = true;
 
 #if !DEBUG
                     }
@@ -2122,7 +2251,7 @@ namespace Binary
                 string str = this.GenerateEndCommand(eCommandType.move_collection_up, this.EditorTreeView.SelectedNode.FullPath);
                 this.WriteLineToEndCommandPrompt(str);
                 Utils.MoveUp(this.EditorTreeView.SelectedNode);
-                this._edited = true;
+                this.MarkEdited(fname);
 
             }
             catch (Exception ex)
@@ -2165,7 +2294,7 @@ namespace Binary
                 string str = this.GenerateEndCommand(eCommandType.move_collection_down, this.EditorTreeView.SelectedNode.FullPath);
                 this.WriteLineToEndCommandPrompt(str);
                 Utils.MoveDown(this.EditorTreeView.SelectedNode);
-                this._edited = true;
+                this.MarkEdited(fname);
 
             }
             catch (Exception ex)
@@ -2202,7 +2331,7 @@ namespace Binary
                 string str = this.GenerateEndCommand(eCommandType.move_collection_first, this.EditorTreeView.SelectedNode.FullPath);
                 this.WriteLineToEndCommandPrompt(str);
 
-                this._edited = true;
+                this.MarkEdited(fname);
 
             }
             catch (Exception ex)
@@ -2238,7 +2367,7 @@ namespace Binary
                 }
                 string str = this.GenerateEndCommand(eCommandType.move_collection_last, this.EditorTreeView.SelectedNode.FullPath);
                 this.WriteLineToEndCommandPrompt(str);
-                this._edited = true;
+                this.MarkEdited(fname);
 
             }
             catch (Exception ex)
@@ -2342,7 +2471,7 @@ namespace Binary
                     if (location == SaveLocation.Result.Restarted)
                     {
 
-                        this._edited = false; // confirmed before restarting
+                        this.ClearEdited(); // confirmed before restarting
                         this.BeginInvoke(new Action(Application.Exit));
 
                     }
@@ -2366,7 +2495,7 @@ namespace Binary
 
                 }
 
-                this._edited = false;
+                this._saveFailed = false;
                 this.EditorPropertyGrid.SelectedObject = null;
                 this.Profile = BaseProfile.NewProfile(launch.GameID, launch.Directory, launch.Build);
                 this.Profile.BeforeWrite = BackupBeforeSave;
@@ -2397,10 +2526,12 @@ namespace Binary
                 Configurations.Default.LaunchFile = filename;
                 Configurations.Default.CurrentGame = (int)this.Profile.GameINT;
                 Configurations.Default.Save();
-                // Games with more than one build show the build too: Carbon (Arcade), World (1613)
-                var game = GameBuilds.HasBuilds(this.Profile.GameINT) && !String.IsNullOrEmpty(this.Profile.Build)
-                    ? $"{this.Profile.GameSTR} ({this.Profile.Build})"
-                    : this.Profile.GameSTR;
+
+                // Not if none of its files could be loaded
+                if (exceptions.Length == 0 || this.Profile.Count > 0) AddRecentLauncher(filename);
+
+                // The game with its build: Carbon (Arcade), Underground2 (PC)
+                var game = DescribeGame(this.Profile.GameINT, this.Profile.Build);
 
                 this.Text = $"Binarius - v{this.ProductVersion} - {game}" +
                     (SaveRedirect.Active ? $" - Saving to {SaveRedirect.Output}" : String.Empty);
@@ -2491,6 +2622,7 @@ namespace Binary
             this.EditorTreeView.EndUpdate();
 
             this.EditorTreeView.SelectedNode?.EnsureVisible();
+            this.ShowLooseState();
         }
 
         #endregion
@@ -2514,6 +2646,9 @@ namespace Binary
                 watch.Stop();
                 this.ShowCollectionsAddedBySaving();
 
+                // The size and date of the file changed
+                if (this.EditorPropertyGrid.SelectedObject is FileProperties) this.EditorPropertyGrid.Refresh();
+
                 foreach (string exception in exceptions)
                 {
 
@@ -2526,15 +2661,17 @@ namespace Binary
                 {
 
                     // The changes exist only in memory, so keep asking before they get lost
-                    this._edited = true;
+                    this._saveFailed = true;
                     this.EditorStatusLabel.Text = "Saving failed. The changes are still unsaved.";
                     return;
 
                 }
 
-                string filename = Configurations.Default.LaunchFile;
-                this.EditorStatusLabel.Text = Utils.GetStatusString(this.Profile.Count, watch.ElapsedMilliseconds, filename, "Saving");
-                this._edited = false;
+                this.EditorStatusLabel.Text = this.LooseFiles != null
+                    ? GetLooseStatus(this.Profile.Count, watch.ElapsedMilliseconds, "Saving")
+                    : Utils.GetStatusString(this.Profile.Count, watch.ElapsedMilliseconds, Configurations.Default.LaunchFile, "Saving");
+                this._saveFailed = false;
+                this.ShowModifiedFiles();
 
                 if (SaveRedirect.Active) this.EditorStatusLabel.Text = $"Saved to {SaveRedirect.Output} | " + this.EditorStatusLabel.Text;
 
@@ -2658,7 +2795,6 @@ namespace Binary
 
         private void EditorTreeView_AfterSelect(object sender, TreeViewEventArgs e)
         {
-            Console.WriteLine(e.Node.FullPath);
             var selected = Utils.GetReflective(e.Node.FullPath, this.EditorTreeView.PathSeparator, this.Profile);
 
             this.ManageButtonOpenEditor(selected);
@@ -2670,25 +2806,49 @@ namespace Binary
             this.ManageButtonScriptNode(e.Node);
             this.ManageButtonMoveNode(e.Node);
 
-            this.EditorPropertyGrid.SelectedObject = selected;
+            // A file and a manager have properties of their own
+            var managerProperties = ManagerProperties.Of(this.ManagerOf(e.Node));
+
+            this.EditorPropertyGrid.SelectedObject = e.Node.Parent is null
+                ? FileProperties.Of(this.Profile?.Find(_ => _.Filename == e.Node.Text))
+                : (object)managerProperties ?? selected;
             var subnodes = Utils.IsPending(e.Node) ? this.ManagerOf(e.Node)?.Count ?? 0 : e.Node.Nodes.Count;
             this.EditorNodeInfo.Text = $"| Index: {e.Node.Index} | {subnodes} subnodes";
 
-            // Show DBModelParts unique attribute storage usage (Carbon, ProStreet, Undercover)
             var splits = e.Node.FullPath.Split(this.EditorTreeView.PathSeparator);
-            if (splits.Length == 2)
+
+            this.WarnUnreadSolidList(selected, splits);
+        }
+
+        /// <summary>
+        /// Tells what could not be read of a solid list when its node, or the SolidBlocks node of lists that could
+        /// not be read at all, is chosen. Solid lists are never written, so saving keeps them as they are.
+        /// </summary>
+        private void WarnUnreadSolidList(object selected, string[] splits)
+        {
+            string problem = null;
+
+            if (selected is Nikki.Support.Shared.Class.SolidBlock block && !String.IsNullOrEmpty(block.ReadError))
+            {
+                problem = $"{block.CollectionName} could not be read completely:{Environment.NewLine}  {block.ReadError}";
+            }
+            else if (splits.Length == 2)
             {
                 var sdb = this.Profile?.Find(_ => _.Filename == splits[0]);
-                var usage = sdb?.Database.GetManager(splits[1]) switch
-                {
-                    Nikki.Support.Carbon.Framework.DBModelPartManager parts => parts.UniquePartsUsed,
-                    Nikki.Support.Prostreet.Framework.DBModelPartManager parts => parts.UniquePartsUsed,
-                    Nikki.Support.Undercover.Framework.DBModelPartManager parts => parts.UniquePartsUsed,
-                    _ => null,
-                };
+                var unread = (sdb?.Database.GetManager(splits[1]) as Nikki.Reflection.Interface.ILoadWarning)?.LoadWarning;
 
-                if (!String.IsNullOrEmpty(usage)) this.EditorNodeInfo.Text = usage + this.EditorNodeInfo.Text;
+                if (!String.IsNullOrEmpty(unread))
+                {
+                    problem = "These solid lists could not be read, so they are not listed:" + Environment.NewLine +
+                        String.Join(Environment.NewLine, unread.Split(Environment.NewLine).Select(_ => "  " + _));
+                }
             }
+
+            if (problem is null) return;
+
+            this.BeginInvoke(() => MessageBox.Show(this, problem + Environment.NewLine + Environment.NewLine +
+                "Solid lists are read only: Binarius never writes them, so saving keeps them in the file exactly as they are " +
+                "and will not corrupt your file.", "Solid List", MessageBoxButtons.OK, MessageBoxIcon.Error));
         }
 
         private void EditorTreeView_DoubleClick(object sender, EventArgs e)
@@ -2710,8 +2870,18 @@ namespace Binary
 
         #region PropertyGrid Controls
 
+        // Changes to experimental managers write no commands: scripts can't count on them
+        private bool WritesNoCommands()
+        {
+            var node = this.EditorTreeView.SelectedNode;
+            while (node?.Level > 1) node = node.Parent;
+            return node?.Level == 1 && FileBase.IsExperimental(this.ManagerOf(node));
+        }
+
         private void WriteLineToEndCommandPrompt(string line)
         {
+            if (this.WritesNoCommands()) return;
+
             if (String.IsNullOrEmpty(this.EditorCommandPrompt.Text) ||
                 this.EditorCommandPrompt.Text.EndsWith(Environment.NewLine))
             {
@@ -2739,6 +2909,8 @@ namespace Binary
 
         private void WriteLineToEndCommandPrompt(IEnumerable<string> lines)
         {
+            if (this.WritesNoCommands()) return;
+
             if (lines == null || lines.Count() == 0)
             {
                 return;
@@ -2865,6 +3037,15 @@ namespace Binary
 
             string value = e.ChangedItem.Value?.ToString() ?? String.Empty; // empty is written as ""
 
+            if (this.EditorPropertyGrid.SelectedObject is FileProperties file)
+            {
+                this.WriteLineToEndCommandPrompt(this.GenerateEndCommand(eCommandType.update_file, file.FileName,
+                    e.ChangedItem.PropertyDescriptor.Name, value));
+                this.MarkEdited();
+                this.EditorPropertyGrid.Refresh();
+                return;
+            }
+
             // Nested fields (e.g. items of expandable lists in SkinRegion/EventSequence/Vinyl) are written with
             // the names above them in the grid, which update_collection follows down to the field
             var names = GridItemPath(e.ChangedItem);
@@ -2880,7 +3061,7 @@ namespace Binary
 
             this.WriteLineToEndCommandPrompt(str);
 
-            this._edited = true;
+            this.MarkEdited();
 
             if (e.ChangedItem.Label == "CollectionName")
             {
@@ -2964,6 +3145,8 @@ namespace Binary
 
         private void Editor_Load(object sender, EventArgs e)
         {
+            if (this.StartLauncher is null && this.SkipLastLauncher) return;
+
             string file = this.StartLauncher ?? Configurations.Default.LaunchFile;
             if (!File.Exists(file))
             {

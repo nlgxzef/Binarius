@@ -29,6 +29,7 @@
         private void InitializeComponent()
         {
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(StringEditor));
+            this.OptionsSeparator1 = new System.Windows.Forms.ToolStripSeparator();
             this.StrEditorMenuStrip = new System.Windows.Forms.CustomMenuStrip();
             this.StringToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.AddStringToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -111,7 +112,7 @@
             // 
             // OptionsToolStripMenuItem
             // 
-            this.OptionsToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.ReplaceStringToolStripMenuItem, this.FindPreviousToolStripMenuItem, this.FindNextToolStripMenuItem });
+            this.OptionsToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.ReplaceStringToolStripMenuItem, this.OptionsSeparator1, this.FindPreviousToolStripMenuItem, this.FindNextToolStripMenuItem });
             this.OptionsToolStripMenuItem.Name = "OptionsToolStripMenuItem";
             this.OptionsToolStripMenuItem.Size = new System.Drawing.Size(61, 20);
             this.OptionsToolStripMenuItem.Text = "Options";
@@ -382,5 +383,6 @@
 		private System.Windows.Forms.ToolStripMenuItem FindPreviousToolStripMenuItem;
 		private System.Windows.Forms.ToolStripMenuItem FindNextToolStripMenuItem;
 		private System.Windows.Forms.ToolStripMenuItem EditStringToolStripMenuItem;
+		private System.Windows.Forms.ToolStripSeparator OptionsSeparator1;
 	}
 }

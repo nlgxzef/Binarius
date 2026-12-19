@@ -29,6 +29,7 @@
         private void InitializeComponent()
         {
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(TexturePageEditor));
+            this.PageEditorSeparator1 = new System.Windows.Forms.ToolStripSeparator();
             this.PageEditorMenuStrip = new System.Windows.Forms.CustomMenuStrip();
             this.PageEditorPagesStrip = new System.Windows.Forms.ToolStripMenuItem();
             this.PageEditorAddPageItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -42,7 +43,7 @@
             this.ColumnKey = new System.Windows.Forms.ColumnHeader();
             this.ColumnName = new System.Windows.Forms.ColumnHeader();
             this.ColumnArea = new System.Windows.Forms.ColumnHeader();
-            this.PageEditorPropertyGrid = new System.Windows.Forms.PropertyGrid();
+            this.PageEditorPropertyGrid = new Binary.UI.OrderedPropertyGrid();
             this.PageEditorTextureLabel = new System.Windows.Forms.Label();
             this.PageEditorTextureCombo = new System.Windows.Forms.ComboBox();
             this.PageEditorShowAllCheck = new System.Windows.Forms.CheckBox();
@@ -79,7 +80,7 @@
             //
             // PageEditorPagesStrip
             //
-            this.PageEditorPagesStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.PageEditorAddPageItem, this.PageEditorRemovePageItem, this.PageEditorMoveUpItem, this.PageEditorMoveDownItem });
+            this.PageEditorPagesStrip.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.PageEditorAddPageItem, this.PageEditorRemovePageItem, this.PageEditorSeparator1, this.PageEditorMoveUpItem, this.PageEditorMoveDownItem });
             this.PageEditorPagesStrip.Name = "PageEditorPagesStrip";
             this.PageEditorPagesStrip.Size = new System.Drawing.Size(50, 20);
             this.PageEditorPagesStrip.Text = "Pages";
@@ -380,7 +381,7 @@
         private System.Windows.Forms.ColumnHeader ColumnKey;
         private System.Windows.Forms.ColumnHeader ColumnName;
         private System.Windows.Forms.ColumnHeader ColumnArea;
-        private System.Windows.Forms.PropertyGrid PageEditorPropertyGrid;
+        private Binary.UI.OrderedPropertyGrid PageEditorPropertyGrid;
         private System.Windows.Forms.Label PageEditorTextureLabel;
         private System.Windows.Forms.ComboBox PageEditorTextureCombo;
         private System.Windows.Forms.CheckBox PageEditorShowAllCheck;
@@ -390,5 +391,6 @@
         private System.Windows.Forms.Label PageEditorAreaLabel;
         private Binary.UI.BufferedPanel PageEditorAreaPreview;
         private System.Windows.Forms.Label PageEditorInfoLabel;
+        private System.Windows.Forms.ToolStripSeparator PageEditorSeparator1;
     }
 }

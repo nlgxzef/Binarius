@@ -30,12 +30,26 @@ namespace Binary
         {
             this.components = new System.ComponentModel.Container();
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(Editor));
+            this.EMSWindowsSeparator10 = new System.Windows.Forms.ToolStripSeparator();
+            this.EMSScriptingSeparator8 = new System.Windows.Forms.ToolStripSeparator();
+            this.EMSScriptingSeparator9 = new System.Windows.Forms.ToolStripSeparator();
+            this.EMSOptionsSeparator6 = new System.Windows.Forms.ToolStripSeparator();
+            this.EMSOptionsSeparator7 = new System.Windows.Forms.ToolStripSeparator();
+            this.EMSToolsSeparator5 = new System.Windows.Forms.ToolStripSeparator();
+            this.EMSMainSeparator1 = new System.Windows.Forms.ToolStripSeparator();
+            this.EMSMainSeparator2 = new System.Windows.Forms.ToolStripSeparator();
+            this.EMSMainSeparator3 = new System.Windows.Forms.ToolStripSeparator();
+            this.EMSMainSeparator4 = new System.Windows.Forms.ToolStripSeparator();
             this.EditorMenuStrip = new System.Windows.Forms.CustomMenuStrip();
             this.EditorMenuStripMain = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSMainNewLauncher = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSMainLoadFiles = new System.Windows.Forms.ToolStripMenuItem();
+            this.EMSMainOpenLoose = new System.Windows.Forms.ToolStripMenuItem();
+            this.EMSMainRecentLaunchers = new System.Windows.Forms.ToolStripMenuItem();
+            this.EMSMainRecentLoose = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSMainReloadFiles = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSMainSaveFiles = new System.Windows.Forms.ToolStripMenuItem();
+            this.EMSMainSaveAsLauncher = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSMainImportEndscript = new System.Windows.Forms.ToolStripMenuItem();
             this.EMSMainExit = new System.Windows.Forms.ToolStripMenuItem();
             this.EditorMenuStripTools = new System.Windows.Forms.ToolStripMenuItem();
@@ -87,7 +101,7 @@ namespace Binary
             this.moveNodeLastToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.EditorImageList = new System.Windows.Forms.ImageList(this.components);
             this.splitContainer3 = new System.Windows.Forms.SplitContainer();
-            this.EditorPropertyGrid = new System.Windows.Forms.PropertyGrid();
+            this.EditorPropertyGrid = new Binary.UI.OrderedPropertyGrid();
             this.EditorCommandPrompt = new System.Windows.Forms.TextBox();
             this.EditorStatusStrip = new System.Windows.Forms.CustomStatusStrip();
             this.EditorStatusLabel = new System.Windows.Forms.ToolStripStatusLabel();
@@ -136,10 +150,11 @@ namespace Binary
             // 
             // EditorMenuStripMain
             // 
-            this.EditorMenuStripMain.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSMainNewLauncher, this.EMSMainLoadFiles, this.EMSMainReloadFiles, this.EMSMainSaveFiles, this.EMSMainImportEndscript, this.EMSMainExit });
+            this.EditorMenuStripMain.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSMainNewLauncher, this.EMSMainLoadFiles, this.EMSMainOpenLoose, this.EMSMainSeparator1, this.EMSMainRecentLaunchers, this.EMSMainRecentLoose, this.EMSMainSeparator2, this.EMSMainReloadFiles, this.EMSMainSaveFiles, this.EMSMainSaveAsLauncher, this.EMSMainSeparator3, this.EMSMainImportEndscript, this.EMSMainSeparator4, this.EMSMainExit });
             this.EditorMenuStripMain.Name = "EditorMenuStripMain";
             this.EditorMenuStripMain.Size = new System.Drawing.Size(46, 20);
             this.EditorMenuStripMain.Text = "Main";
+            this.EditorMenuStripMain.DropDownOpening += this.EditorMenuStripMain_DropDownOpening;
             // 
             // EMSMainNewLauncher
             // 
@@ -156,6 +171,26 @@ namespace Binary
             this.EMSMainLoadFiles.Size = new System.Drawing.Size(208, 22);
             this.EMSMainLoadFiles.Text = "Load Files...";
             this.EMSMainLoadFiles.Click += this.EMSMainLoadFiles_Click;
+            // 
+            // EMSMainOpenLoose
+            // 
+            this.EMSMainOpenLoose.Name = "EMSMainOpenLoose";
+            this.EMSMainOpenLoose.ShortcutKeys = System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Shift | System.Windows.Forms.Keys.O;
+            this.EMSMainOpenLoose.Size = new System.Drawing.Size(250, 22);
+            this.EMSMainOpenLoose.Text = "Open Loose File...";
+            this.EMSMainOpenLoose.Click += this.EMSMainOpenLoose_Click;
+            // 
+            // EMSMainRecentLaunchers
+            // 
+            this.EMSMainRecentLaunchers.Name = "EMSMainRecentLaunchers";
+            this.EMSMainRecentLaunchers.Size = new System.Drawing.Size(250, 22);
+            this.EMSMainRecentLaunchers.Text = "Recent Launchers";
+            // 
+            // EMSMainRecentLoose
+            // 
+            this.EMSMainRecentLoose.Name = "EMSMainRecentLoose";
+            this.EMSMainRecentLoose.Size = new System.Drawing.Size(250, 22);
+            this.EMSMainRecentLoose.Text = "Recent Loose Files";
             // 
             // EMSMainReloadFiles
             // 
@@ -174,6 +209,15 @@ namespace Binary
             this.EMSMainSaveFiles.Size = new System.Drawing.Size(208, 22);
             this.EMSMainSaveFiles.Text = "Save Files...";
             this.EMSMainSaveFiles.Click += this.EMSMainSaveFiles_Click;
+            // 
+            // EMSMainSaveAsLauncher
+            // 
+            this.EMSMainSaveAsLauncher.Enabled = false;
+            this.EMSMainSaveAsLauncher.Name = "EMSMainSaveAsLauncher";
+            this.EMSMainSaveAsLauncher.ShortcutKeys = System.Windows.Forms.Keys.Control | System.Windows.Forms.Keys.Shift | System.Windows.Forms.Keys.S;
+            this.EMSMainSaveAsLauncher.Size = new System.Drawing.Size(250, 22);
+            this.EMSMainSaveAsLauncher.Text = "Save as Launcher...";
+            this.EMSMainSaveAsLauncher.Click += this.EMSMainSaveAsLauncher_Click;
             // 
             // EMSMainImportEndscript
             // 
@@ -194,7 +238,7 @@ namespace Binary
             // 
             // EditorMenuStripTools
             // 
-            this.EditorMenuStripTools.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSToolsHasher, this.EMSToolsRaider, this.EMSToolsSwatcher, this.EMSToolsCompareInstall });
+            this.EditorMenuStripTools.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSToolsHasher, this.EMSToolsRaider, this.EMSToolsSwatcher, this.EMSToolsSeparator5, this.EMSToolsCompareInstall });
             this.EditorMenuStripTools.Name = "EditorMenuStripTools";
             this.EditorMenuStripTools.Size = new System.Drawing.Size(46, 20);
             this.EditorMenuStripTools.Text = "Tools";
@@ -225,7 +269,7 @@ namespace Binary
             // 
             // EditorMenuStripOptions
             // 
-            this.EditorMenuStripOptions.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSOptionsCreate, this.EMSOptionsRestore, this.EMSOptionsUnlock, this.EMSOptionsExtractUnlock, this.EMSOptionsSpeedReflect, this.EMSOptionsToggle, this.EMSOptionsSettings });
+            this.EditorMenuStripOptions.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSOptionsCreate, this.EMSOptionsRestore, this.EMSOptionsSeparator6, this.EMSOptionsUnlock, this.EMSOptionsExtractUnlock, this.EMSOptionsSpeedReflect, this.EMSOptionsSeparator7, this.EMSOptionsToggle, this.EMSOptionsSettings });
             this.EditorMenuStripOptions.Name = "EditorMenuStripOptions";
             this.EditorMenuStripOptions.Size = new System.Drawing.Size(61, 20);
             this.EditorMenuStripOptions.Text = "Options";
@@ -290,7 +334,7 @@ namespace Binary
             // 
             // EditorMenuStripScripting
             // 
-            this.EditorMenuStripScripting.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSScriptingProcess, this.EMSScriptingRunAll, this.EMSScriptingGenerate, this.EMSScriptingClear, this.EMSScriptingConvertCarTypeInfo });
+            this.EditorMenuStripScripting.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSScriptingProcess, this.EMSScriptingRunAll, this.EMSScriptingSeparator8, this.EMSScriptingGenerate, this.EMSScriptingClear, this.EMSScriptingSeparator9, this.EMSScriptingConvertCarTypeInfo });
             this.EditorMenuStripScripting.Name = "EditorMenuStripScripting";
             this.EditorMenuStripScripting.Size = new System.Drawing.Size(66, 20);
             this.EditorMenuStripScripting.Text = "Scripting";
@@ -344,7 +388,7 @@ namespace Binary
             // 
             // EditorMenuStripWindows
             // 
-            this.EditorMenuStripWindows.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSWindowsRun, this.EMSWindowsOpenDir, this.EMSWindowsNew });
+            this.EditorMenuStripWindows.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.EMSWindowsRun, this.EMSWindowsOpenDir, this.EMSWindowsSeparator10, this.EMSWindowsNew });
             this.EditorMenuStripWindows.Name = "EditorMenuStripWindows";
             this.EditorMenuStripWindows.Size = new System.Drawing.Size(68, 20);
             this.EditorMenuStripWindows.Text = "Windows";
@@ -468,6 +512,7 @@ namespace Binary
             this.EditorTreeView.TabIndex = 0;
             this.EditorTreeView.BeforeExpand += this.EditorTreeView_BeforeExpand;
             this.EditorTreeView.BeforeSelect += this.EditorTreeView_BeforeSelect;
+            this.EditorTreeView.ShowNodeToolTips = true;
             this.EditorTreeView.AfterSelect += this.EditorTreeView_AfterSelect;
             this.EditorTreeView.DoubleClick += this.EditorTreeView_DoubleClick;
             this.EditorTreeView.MouseDown += this.EditorTreeView_MouseDown;
@@ -722,6 +767,9 @@ namespace Binary
 		private System.Windows.Forms.ToolStripMenuItem EditorMenuStripMain;
 		private System.Windows.Forms.ToolStripMenuItem EMSMainNewLauncher;
 		private System.Windows.Forms.ToolStripMenuItem EMSMainLoadFiles;
+		private System.Windows.Forms.ToolStripMenuItem EMSMainOpenLoose;
+		private System.Windows.Forms.ToolStripMenuItem EMSMainRecentLaunchers;
+		private System.Windows.Forms.ToolStripMenuItem EMSMainRecentLoose;
 		private System.Windows.Forms.ToolStripMenuItem EditorMenuStripTools;
 		private System.Windows.Forms.ToolStripMenuItem EMSToolsHasher;
 		private System.Windows.Forms.ToolStripMenuItem EMSToolsRaider;
@@ -731,10 +779,11 @@ namespace Binary
 		private System.Windows.Forms.ToolStripMenuItem EditorMenuStripWindows;
 		private System.Windows.Forms.SplitContainer splitContainer1;
 		private System.Windows.Forms.SplitContainer splitContainer3;
-		private System.Windows.Forms.PropertyGrid EditorPropertyGrid;
+		private Binary.UI.OrderedPropertyGrid EditorPropertyGrid;
 		private System.Windows.Forms.CustomStatusStrip EditorStatusStrip;
 		private System.Windows.Forms.ToolStripStatusLabel EditorStatusLabel;
 		private System.Windows.Forms.ToolStripMenuItem EMSMainSaveFiles;
+		private System.Windows.Forms.ToolStripMenuItem EMSMainSaveAsLauncher;
 		private System.Windows.Forms.ToolStripMenuItem EMSMainReloadFiles;
 		private System.Windows.Forms.ToolStripMenuItem EMSMainExit;
 		private System.Windows.Forms.ToolStripMenuItem EMSWindowsRun;
@@ -780,6 +829,16 @@ namespace Binary
         private System.Windows.Forms.SplitContainer splitContainer2;
         private System.Windows.Forms.TextBox EditorFindTextBox;
         private System.Windows.Forms.TreeView EditorTreeView;
+        private System.Windows.Forms.ToolStripSeparator EMSMainSeparator1;
+        private System.Windows.Forms.ToolStripSeparator EMSMainSeparator2;
+        private System.Windows.Forms.ToolStripSeparator EMSMainSeparator3;
+        private System.Windows.Forms.ToolStripSeparator EMSMainSeparator4;
+        private System.Windows.Forms.ToolStripSeparator EMSToolsSeparator5;
+        private System.Windows.Forms.ToolStripSeparator EMSOptionsSeparator6;
+        private System.Windows.Forms.ToolStripSeparator EMSOptionsSeparator7;
+        private System.Windows.Forms.ToolStripSeparator EMSScriptingSeparator8;
+        private System.Windows.Forms.ToolStripSeparator EMSScriptingSeparator9;
+        private System.Windows.Forms.ToolStripSeparator EMSWindowsSeparator10;
     }
 }
 

@@ -27,6 +27,7 @@ namespace Binary.Prompt
             ("ProStreet", GameINT.Prostreet),
             ("Undercover", GameINT.Undercover),
             ("World", GameINT.World),
+            ("Hot Pursuit 2", GameINT.HotPursuit2),
         };
 
         private readonly List<Control> _content = new();

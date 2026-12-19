@@ -40,7 +40,24 @@ namespace Binary
             Nikki.Support.Underground2.Framework.PerformanceConfigManager.MissingTables =
                 Enum.TryParse(Configurations.Default.MissingPerformanceConfigs, out Nikki.Support.Underground2.Framework.PerformanceConfigManager.MissingTableMode mode) && Enum.IsDefined(mode)
                     ? mode
-                    : Nikki.Support.Underground2.Framework.PerformanceConfigManager.MissingTableMode.RandomCar;
+                    : Nikki.Support.Underground2.Framework.PerformanceConfigManager.MissingTableMode.Ignore;
+
+            Nikki.Reflection.Abstract.FileBase.ExperimentalManagers = Configurations.Default.ExperimentalManagers; // for the files loaded from now on
+
+            // missing_performance_configs changes this setting, as Options would
+            Endscript.Commands.MissingPerformanceConfigsCommand.SettingChanged = changed =>
+            {
+                Configurations.Default.MissingPerformanceConfigs = changed.ToString();
+                Configurations.Default.Save();
+            };
+        }
+
+        /// <summary>
+        /// Takes NFS Hot Pursuit 2 out of a list of games while its support is experimental and off.
+        /// </summary>
+        public static void HideExperimentalGames(ComboBox games)
+        {
+            if (!Configurations.Default.ExperimentalManagers) games.Items.Remove(nameof(Nikki.Core.GameINT.HotPursuit2));
         }
 
         /// <summary>
@@ -170,6 +187,7 @@ namespace Binary
                 GameINT.Undercover => "NFS.EXE",
                 GameINT.Underground1 => "SPEED.EXE",
                 GameINT.Underground2 => "SPEED2.EXE",
+                GameINT.HotPursuit2 => "NFSHP2.EXE",
                 _ => null
             };
 
@@ -367,11 +385,14 @@ namespace Binary
             return true;
         }
 
+        // The tree view lists managers by name
+        public static readonly StringComparer ManagerOrder = StringComparer.OrdinalIgnoreCase;
+
         public static TreeNode GetTreeNodesFromSDB(SynchronizedDatabase sdb)
         {
             var result = new TreeNode(sdb.Filename);
 
-            foreach (var manager in sdb.Database.Managers)
+            foreach (var manager in sdb.Database.Managers.OrderBy(_ => _.Name, ManagerOrder))
             {
 
                 _ = result.Nodes.Add(GetManagerNode(manager));
@@ -425,7 +446,8 @@ namespace Binary
 
                     if (!found && !Configurations.Default.HideEmptyManagers)
                     {
-                        sdbNode.Nodes.Insert(sdb.Database.Managers.IndexOf(manager), GetManagerNode(manager));
+                        var index = sdbNode.Nodes.Cast<TreeNode>().Count(_ => ManagerOrder.Compare(_.Text, manager.Name) < 0);
+                        sdbNode.Nodes.Insert(index, GetManagerNode(manager));
                     }
                 }
             }

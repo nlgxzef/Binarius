@@ -30,6 +30,8 @@
         {
             this.components = new System.ComponentModel.Container();
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(IntroUI));
+            this.ToolsSeparator1 = new System.Windows.Forms.ToolStripSeparator();
+            this.ToolsSeparator2 = new System.Windows.Forms.ToolStripSeparator();
             this.IntroPanelModder = new System.Windows.Forms.Panel();
             this.LabelModderModeDesc = new System.Windows.Forms.Label();
             this.LabelModderMode = new System.Windows.Forms.Label();
@@ -196,7 +198,7 @@
             // 
             // ToolsMenu
             // 
-            this.ToolsMenu.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { this.newLauncherToolStripMenuItem, this.convertLegacyToolStripMenuItem, this.hasherToolStripMenuItem, this.raiderToolStripMenuItem, this.swatcherToolStripMenuItem, this.settingsToolStripMenuItem });
+            this.ToolsMenu.Items.AddRange(new System.Windows.Forms.ToolStripItem[] { this.newLauncherToolStripMenuItem, this.convertLegacyToolStripMenuItem, this.ToolsSeparator1, this.hasherToolStripMenuItem, this.raiderToolStripMenuItem, this.swatcherToolStripMenuItem, this.ToolsSeparator2, this.settingsToolStripMenuItem });
             this.ToolsMenu.Name = "ToolsMenu";
             this.ToolsMenu.RenderMode = System.Windows.Forms.ToolStripRenderMode.System;
             this.ToolsMenu.Size = new System.Drawing.Size(203, 136);
@@ -304,5 +306,7 @@
         private System.Windows.Forms.ToolStripMenuItem raiderToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem swatcherToolStripMenuItem;
         private System.Windows.Forms.ToolStripMenuItem settingsToolStripMenuItem;
+        private System.Windows.Forms.ToolStripSeparator ToolsSeparator1;
+        private System.Windows.Forms.ToolStripSeparator ToolsSeparator2;
     }
 }

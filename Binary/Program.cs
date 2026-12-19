@@ -150,6 +150,8 @@ namespace Binary
             string userug2 = Path.Combine(thispath, @"userkeys\underground2.txt");
             string mainw = Path.Combine(thispath, @"mainkeys\world.txt");
             string userw = Path.Combine(thispath, @"userkeys\world.txt");
+            string mainhp2 = Path.Combine(thispath, @"mainkeys\hotpursuit2.txt");
+            string userhp2 = Path.Combine(thispath, @"userkeys\hotpursuit2.txt");
             string usercustattr = Path.Combine(thispath, @"userkeys\CustomAttributes.txt");
 
             // Optional vault (attrib) key lists, loaded only if present
@@ -173,6 +175,8 @@ namespace Binary
             Underground2Profile.CustomHashList = userug2;
             WorldProfile.MainHashList = mainw;
             WorldProfile.CustomHashList = userw;
+            HotPursuit2Profile.MainHashList = mainhp2;
+            HotPursuit2Profile.CustomHashList = userhp2;
             Nikki.Core.Map.CustomAttribFile = usercustattr;
 
             if (!Directory.Exists(userdir))
@@ -187,6 +191,7 @@ namespace Binary
             if (!File.Exists(userug1)) { File.Create(userug1).Dispose(); }
             if (!File.Exists(userug2)) { File.Create(userug2).Dispose(); }
             if (!File.Exists(userw)) { File.Create(userw).Dispose(); }
+            if (!File.Exists(userhp2)) { File.Create(userhp2).Dispose(); }
             if (!File.Exists(usercustattr)) { File.Create(usercustattr).Dispose(); }
         }
 

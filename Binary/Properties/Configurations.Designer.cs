@@ -97,6 +97,18 @@ namespace Binary.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool DisableEmptyFileWarning {
+            get {
+                return ((bool)(this["DisableEmptyFileWarning"]));
+            }
+            set {
+                this["DisableEmptyFileWarning"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool UpgradeRequired {
             get {
@@ -193,7 +205,7 @@ namespace Binary.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("RandomCar")]
+        [global::System.Configuration.DefaultSettingValueAttribute("Ignore")]
         public string MissingPerformanceConfigs {
             get {
                 return ((string)(this["MissingPerformanceConfigs"]));
@@ -458,6 +470,18 @@ namespace Binary.Properties {
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderFontTexture {
+            get {
+                return ((string)(this["FolderFontTexture"]));
+            }
+            set {
+                this["FolderFontTexture"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
         public string FolderVectorImport {
             get {
                 return ((string)(this["FolderVectorImport"]));
@@ -500,6 +524,258 @@ namespace Binary.Properties {
             }
             set {
                 this["TextureAlphaBackground"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("1234567890 *BINARIUS FENGFONT EDITOR*\r\nPhil is a loser, so I have to make this.")]
+        public string FontEditorText {
+            get {
+                return ((string)(this["FontEditorText"]));
+            }
+            set {
+                this["FontEditorText"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Carbon")]
+        public string LauncherGame {
+            get {
+                return ((string)(this["LauncherGame"]));
+            }
+            set {
+                this["LauncherGame"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("PC")]
+        public string LauncherBuild {
+            get {
+                return ((string)(this["LauncherBuild"]));
+            }
+            set {
+                this["LauncherBuild"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Modder")]
+        public string LauncherMode {
+            get {
+                return ((string)(this["LauncherMode"]));
+            }
+            set {
+                this["LauncherMode"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool ExportSerialized {
+            get {
+                return ((bool)(this["ExportSerialized"]));
+            }
+            set {
+                this["ExportSerialized"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool SkipLastLauncher {
+            get {
+                return ((bool)(this["SkipLastLauncher"]));
+            }
+            set {
+                this["SkipLastLauncher"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string LooseFileGame {
+            get {
+                return ((string)(this["LooseFileGame"]));
+            }
+            set {
+                this["LooseFileGame"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string LooseFileBuild {
+            get {
+                return ((string)(this["LooseFileBuild"]));
+            }
+            set {
+                this["LooseFileBuild"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderOpenLooseFiles {
+            get {
+                return ((string)(this["FolderOpenLooseFiles"]));
+            }
+            set {
+                this["FolderOpenLooseFiles"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string FolderSaveAsLauncher {
+            get {
+                return ((string)(this["FolderSaveAsLauncher"]));
+            }
+            set {
+                this["FolderSaveAsLauncher"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string RecentLaunchers {
+            get {
+                return ((string)(this["RecentLaunchers"]));
+            }
+            set {
+                this["RecentLaunchers"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("10")]
+        public int RecentLauncherCount {
+            get {
+                return ((int)(this["RecentLauncherCount"]));
+            }
+            set {
+                this["RecentLauncherCount"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string RecentLooseFiles {
+            get {
+                return ((string)(this["RecentLooseFiles"]));
+            }
+            set {
+                this["RecentLooseFiles"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("10")]
+        public int RecentLooseFileCount {
+            get {
+                return ((int)(this["RecentLooseFileCount"]));
+            }
+            set {
+                this["RecentLooseFileCount"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool ImageSaveDDS {
+            get {
+                return ((bool)(this["ImageSaveDDS"]));
+            }
+            set {
+                this["ImageSaveDDS"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool ImageWriteScript {
+            get {
+                return ((bool)(this["ImageWriteScript"]));
+            }
+            set {
+                this["ImageWriteScript"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool WarnTextureSize {
+            get {
+                return ((bool)(this["WarnTextureSize"]));
+            }
+            set {
+                this["WarnTextureSize"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool ExperimentalManagers {
+            get {
+                return ((bool)(this["ExperimentalManagers"]));
+            }
+            set {
+                this["ExperimentalManagers"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool ExperimentalCopyToFile {
+            get {
+                return ((bool)(this["ExperimentalCopyToFile"]));
+            }
+            set {
+                this["ExperimentalCopyToFile"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool ExperimentalLooseFiles {
+            get {
+                return ((bool)(this["ExperimentalLooseFiles"]));
+            }
+            set {
+                this["ExperimentalLooseFiles"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool CopyToFileSkipEmptyWarning {
+            get {
+                return ((bool)(this["CopyToFileSkipEmptyWarning"]));
+            }
+            set {
+                this["CopyToFileSkipEmptyWarning"] = value;
             }
         }
     }

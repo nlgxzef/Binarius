@@ -40,6 +40,8 @@ namespace Binary.UI
 		private string _refused;
 
 
+        private bool DecimalIDs => this.STR.GameINT == Nikki.Core.GameINT.HotPursuit2;
+
         private Color HighlightColor { get; set; }
         private Color ModifiedColor { get; set; }
 
@@ -54,6 +56,16 @@ namespace Binary.UI
 			this.Commands = new List<string>();
 			this.Text = $"String Editor : {this.STR.CollectionName}";
 			this.StrEditorListView.Columns[^1].Width = -2;
+
+			// In Hot Pursuit 2 the label of a string is its ID in decimal
+			if (this.DecimalIDs)
+			{
+
+				this.ColumnLabel.Text = "ID";
+				this.label2.Text = "Search by ID";
+
+			}
+
 			this.ToggleTheme();
 			this.LoadListView();
 			this.ToggleMenuStripControls();
@@ -247,7 +259,9 @@ namespace Binary.UI
 		{
 			this.CommitTyped();
 
-			using var creator = new StringCreator();
+			using var creator = this.DecimalIDs
+				? new StringCreator(this.STR.GetRecords().Select(_ => _.Key).DefaultIfEmpty(9999u).Max() + 1)
+				: new StringCreator();
 
 			while (true)
 			{
@@ -326,7 +340,7 @@ namespace Binary.UI
 			var prev = this.StrEditorListView.SelectedItems[0].SubItems[1].Text;
 			var record = this.STR.GetRecord(prev);
 			this.CommitTyped();
-			using var creator = new StringCreator(record);
+			using var creator = new StringCreator(record, this.DecimalIDs);
 
 			while (true)
 			{

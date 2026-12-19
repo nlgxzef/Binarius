@@ -32,6 +32,11 @@ namespace Binary.UI
 		private readonly List<Form> _openforms;
 		private readonly string _tpkpath;
 		public List<string> Commands { get; }
+
+		/// <summary>
+		/// True if a texture was added or replaced without a script line.
+		/// </summary>
+		public bool Edited { get; private set; }
 		private int _last_column_clicked = -1;
 
 		private readonly ToolStripMenuItem TexEditorScriptTextureItem;
@@ -95,6 +100,10 @@ namespace Binary.UI
 			// Image
 			this.panel1.BackgroundImage = theme.DarkTheme
 				? Resources.DarkTransparent : Resources.LightTransparent;
+
+			// Search box
+			this.TexEditorSearchBox.BackColor = theme.Colors.TextBoxBackColor;
+			this.TexEditorSearchBox.ForeColor = theme.Colors.TextBoxForeColor;
 
 			// List view
 			this.TexEditorListView.BackColor = theme.Colors.PrimBackColor;
@@ -175,25 +184,37 @@ namespace Binary.UI
 
         #region Methods
 
-        private void LoadListView(int index = -1)
+        // True while the list is filled, so that selecting in it doesn't show each texture on the way
+        private bool _loading;
+
+        /// <summary>
+        /// Fills the list with the textures the search box matches, and selects one of them.
+        /// </summary>
+        /// <param name="index">Index of the texture to select, in the texture pack; -1 for none. It isn't selected if
+        /// the search leaves it out.</param>
+        /// <param name="keepPreview">True to show the texture again only if another one is selected than before.</param>
+        private void LoadListView(int index = -1, bool keepPreview = false)
 		{
-			this.TexEditorListView.Items.Clear();
-			var list = this.TPK.GetTextures();
-			this.TexEditorListView.BeginUpdate();
-
+			var before = this.TexEditorPropertyGrid.SelectedObject;
+			var filter = this.TexEditorSearchBox.Text.Trim();
 			var count = 0;
+			ListViewItem selected = null;
 
-			foreach (var texture in list)
+			this._loading = true;
+			this.TexEditorListView.BeginUpdate();
+			this.TexEditorListView.Items.Clear();
+
+			foreach (var texture in this.TPK.GetTextures())
 			{
 
-				var item = new ListViewItem
-				{
-					Text = (count++).ToString()
-				};
+				var position = count++;
+				if (!MatchesSearch(texture, filter)) continue;
 
 				var asString = texture.Compression.ToString();
-
 				var compression = asString.Length > 8 ? asString.Substring(8) : asString;
+
+				// The index is the texture's place in the texture pack, also while the search leaves some out
+				var item = new ListViewItem(position.ToString()) { Tag = position };
 				item.SubItems.Add($"0x{texture.BinKey:X8}");
 				item.SubItems.Add(texture.CollectionName);
 				item.SubItems.Add(compression);
@@ -206,17 +227,80 @@ namespace Binary.UI
 				}
 
 				this.TexEditorListView.Items.Add(item);
+				if (position == index) selected = item;
 
 			}
 
+			if (selected != null) selected.Selected = true;
+
 			this.TexEditorListView.EndUpdate();
+			this._loading = false;
 
-			if (index < 0 || index >= this.TexEditorListView.Items.Count) return;
+			if (selected != null)
+			{
 
-			this.TexEditorListView.Items[index].Selected = true;
-			this.TexEditorListView.Select();
-			this.TexEditorListView.HideSelection = false;
-			this.TexEditorListView.Items[index].EnsureVisible();
+				this.TexEditorListView.Select();
+				this.TexEditorListView.HideSelection = false;
+				selected.EnsureVisible();
+
+			}
+
+			var now = selected is null ? null : this.TPK.FindTexture(this.GetSelectedKey(), KeyType.BINKEY);
+			if (!keepPreview || now != before) this.TexEditorListView_SelectedIndexChanged(this.TexEditorListView, EventArgs.Empty);
+		}
+
+		// A texture whose name has the text in it, or whose hash does (with or without 0x). A name whose hash is the
+		// texture's finds it too, also when its own name is unknown.
+		private static bool MatchesSearch(Texture texture, string filter)
+		{
+			if (filter.Length == 0) return true;
+			if (texture.CollectionName.Contains(filter, StringComparison.OrdinalIgnoreCase)) return true;
+
+			var hex = filter.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? filter[2..] : filter;
+			if (hex.Length > 0 && $"{texture.BinKey:X8}".Contains(hex, StringComparison.OrdinalIgnoreCase)) return true;
+
+			return filter.BinHash() == texture.BinKey;
+		}
+
+		// Place in the texture pack of the texture selected; -1 for none
+		private int SelectedTextureIndex =>
+			this.TexEditorListView.SelectedItems.Count == 0 ? -1 : (int)this.TexEditorListView.SelectedItems[0].Tag;
+
+		private void TexEditorSearchBox_TextChanged(object sender, EventArgs e) =>
+			this.LoadListView(this.TPK.GetTextureIndex(((Texture)this.TexEditorPropertyGrid.SelectedObject)?.BinKey ?? UInt32.MaxValue, KeyType.BINKEY), true);
+
+		// Esc clears the search, Down goes to the list
+		private void TexEditorSearchBox_KeyDown(object sender, KeyEventArgs e)
+		{
+			if (e.KeyCode == Keys.Escape && this.TexEditorSearchBox.TextLength > 0)
+			{
+
+				this.TexEditorSearchBox.Clear();
+				e.SuppressKeyPress = true;
+
+			}
+			else if (e.KeyCode == Keys.Down && this.TexEditorListView.Items.Count > 0)
+			{
+
+				if (this.TexEditorListView.SelectedItems.Count == 0) this.TexEditorListView.Items[0].Selected = true;
+				this.TexEditorListView.Select();
+				e.SuppressKeyPress = true;
+
+			}
+		}
+
+		protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+		{
+			if (keyData == (Keys.Control | Keys.F))
+			{
+
+				this.TexEditorSearchBox.Focus();
+				this.TexEditorSearchBox.SelectAll();
+				return true;
+
+			}
+
+			return base.ProcessCmdKey(ref msg, keyData);
 		}
 
 		private void ToggleMenuStripControls()
@@ -289,8 +373,7 @@ namespace Binary.UI
 			if (DialogFolders.Show(this.AddTextureDialog, nameof(Configurations.FolderTextureAdd)) == DialogResult.OK)
 			{
 
-				var fix = Configurations.Default.FixPaletteColors;
-				if (IsPaletteDDS(this.AddTextureDialog.FileName) && !AskFixPalette(ref fix)) return;
+				if (!this.GetTextureFile(this.AddTextureDialog.FileName, null, out var file, out var fix, out var temporary, out var script)) return;
 
 				var initial = Path.GetFileNameWithoutExtension(this.AddTextureDialog.FileName);
 				using var input = new Input("Enter name of the new texture", null, null, initial);
@@ -304,17 +387,13 @@ namespace Binary.UI
 						try
 						{
 
-							this.TPK.AddTexture(input.Value, this.AddTextureDialog.FileName);
+							try { this.TPK.AddTexture(input.Value, file); }
+							finally { if (temporary) TryDelete(file); }
 							if (fix) this.TPK.FindTexture(input.Value.BinHash(), KeyType.BINKEY)?.FixPaletteColors();
 
-							if (this.TexEditorListView.SelectedIndices.Count > 0)
-							{
-
-								this.LoadListView(this.TexEditorListView.SelectedIndices[0]);
-
-							}
-							else this.LoadListView();
-							this.GenerateAddTextureCommand(input.Value, this.AddTextureDialog.FileName, fix);
+							this.LoadListView(this.SelectedTextureIndex);
+							if (script) this.GenerateAddTextureCommand(input.Value, file, fix);
+							else this.Edited = true;
 							break;
 
 						}
@@ -343,10 +422,10 @@ namespace Binary.UI
 			try
 			{
 
-				var index = this.TexEditorListView.SelectedIndices[0];
+				var index = this.SelectedTextureIndex;
 				var key = this.GetSelectedKey();
 				this.TPK.RemoveTexture(key, KeyType.BINKEY);
-				this.GenerateRemoveTextureCommand(this.TexEditorListView.Items[index].SubItems[1].Text);
+				this.GenerateRemoveTextureCommand(this.TexEditorListView.SelectedItems[0].SubItems[1].Text);
 
 				if (this.TPK.TextureCount == 0)
 				{
@@ -384,10 +463,10 @@ namespace Binary.UI
 					try
 					{
 
-						var index = this.TexEditorListView.SelectedIndices[0];
+						var index = this.SelectedTextureIndex;
 						var key = this.GetSelectedKey();
 						this.TPK.CloneTexture(input.Value, key, KeyType.BINKEY);
-						this.GenerateCopyTextureCommand(this.TexEditorListView.Items[index].SubItems[1].Text, input.Value);
+						this.GenerateCopyTextureCommand(this.TexEditorListView.SelectedItems[0].SubItems[1].Text, input.Value);
 						this.LoadListView(index);
 						break;
 
@@ -412,7 +491,100 @@ namespace Binary.UI
 
 		private void TexEditorReplaceTextureItem_Click(object sender, EventArgs e)
 		{
-			DialogFolders.Show(this.ReplaceTextureDialog, nameof(Configurations.FolderTextureReplace));
+			if (DialogFolders.Show(this.ReplaceTextureDialog, nameof(Configurations.FolderTextureReplace)) != DialogResult.OK) return;
+
+			var hash = this.TexEditorListView.SelectedItems[0].SubItems[1].Text;
+			var texture = this.TPK.FindTexture(Convert.ToUInt32(hash, 16), KeyType.BINKEY);
+
+			try
+			{
+
+				if (!this.GetTextureFile(this.ReplaceTextureDialog.FileName, texture, out var file, out var fix, out var temporary, out var script)) return;
+
+				try { texture.Reload(file); }
+				finally { if (temporary) TryDelete(file); }
+
+				if (fix) texture.FixPaletteColors();
+				this.LoadListView(this.SelectedTextureIndex);
+				if (script) this.GenerateReplaceTextureCommand(hash, file, fix);
+				else this.Edited = true;
+
+			}
+			catch (Exception ex)
+			{
+
+				MessageBox.Show(ex.GetLowestMessage(), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+			}
+		}
+
+		/// <summary>
+		/// The .dds file to add a texture from or replace one with: the file chosen, or for an image, a .dds file
+		/// made of it with the pixel format and mipmaps asked for. False if cancelled.
+		/// </summary>
+		/// <param name="temporary">True if the file is to be deleted once read.</param>
+		/// <param name="script">True if a script line is to be written for it.</param>
+		private bool GetTextureFile(string chosen, Texture replaced, out string file, out bool fix, out bool temporary, out bool script)
+		{
+			fix = Configurations.Default.FixPaletteColors;
+			temporary = false;
+			script = true;
+
+			if (TextureImport.IsImage(chosen))
+			{
+
+				fix = false; // made without a palette
+				var made = TextureImport.MakeDDS(this, chosen, replaced, out file, out var saved, out script);
+				temporary = made && !saved;
+				return made;
+
+			}
+
+			file = chosen;
+
+			// Height and width of the .dds header
+			var header = new byte[20];
+			using (var stream = File.OpenRead(chosen)) stream.Read(header, 0, header.Length);
+			if (!TextureImport.AcceptSize(this, chosen, BitConverter.ToInt32(header, 16), BitConverter.ToInt32(header, 12), replaced)) return false;
+
+			return !IsPaletteDDS(chosen) || AskFixPalette(ref fix);
+		}
+
+		private static void TryDelete(string file)
+		{
+			try { File.Delete(file); } catch (Exception) { }
+		}
+
+		// The file chosen must be a .dds texture, or an image the size of one
+		private static void CheckTextureFile(string file, CancelEventArgs e)
+		{
+			try
+			{
+
+				string error;
+
+				if (TextureImport.IsImage(file))
+				{
+
+					using var bitmap = TextureImport.Load(file, out error);
+					if (bitmap is null) throw new Exception(error);
+
+				}
+				else if (!Comp.IsDDSTexture(file, out error))
+				{
+
+					throw new Exception(error);
+
+				}
+
+			}
+			catch (Exception ex)
+			{
+
+				MessageBox.Show(ex.GetLowestMessage(), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+				e.Cancel = true;
+
+			}
 		}
 
 		private void TexEditorExportTextureItem_Click(object sender, EventArgs e)
@@ -422,7 +594,6 @@ namespace Binary.UI
 			FilterExt += "Joint Photographic Group files|*.jpg|";
 			FilterExt += "Bitmap Pixel Format files|*.bmp";
 
-			var index = this.TexEditorListView.SelectedIndices[0];
 			var key = this.GetSelectedKey();
 			var texture = this.TPK.FindTexture(key, KeyType.BINKEY);
 
@@ -443,7 +614,7 @@ namespace Binary.UI
 					{
 
 						var fix = Configurations.Default.FixPaletteColors;
-						if (texture.HasPalette && !AskFixPalette(ref fix)) return;
+						if (texture.HasPalette && texture.PaletteSize > 0 && !AskFixPalette(ref fix)) return;
 						Endscript.Core.SafeSave.Write(path, target => File.WriteAllBytes(target, texture.GetDDSArray(false, fix)));
 
 					}
@@ -482,7 +653,7 @@ namespace Binary.UI
 
 				// Asked once, if any texture has a palette
 				var fix = Configurations.Default.FixPaletteColors;
-				if (this.TPK.Textures.Exists(_ => _.HasPalette) && !AskFixPalette(ref fix)) return;
+				if (this.TPK.Textures.Exists(_ => _.HasPalette && _.PaletteSize > 0) && !AskFixPalette(ref fix)) return;
 
 				try
 				{
@@ -578,8 +749,7 @@ namespace Binary.UI
 
 						MessageBox.Show($"All textures have been imported", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information);
 						this.GenerateBindTexturesCommand(type, browser.SelectedPath, fix);
-						if (this.TexEditorListView.SelectedIndices.Count == 0) this.LoadListView();
-						else this.LoadListView(this.TexEditorListView.SelectedIndices[0]);
+						this.LoadListView(this.SelectedTextureIndex);
 
 					}
 					catch (Exception ex)
@@ -596,7 +766,7 @@ namespace Binary.UI
 
 		private void TexEditorFindReplaceItem_Click(object sender, EventArgs e)
 		{
-			if (this.TexEditorListView.Items.Count == 0) return;
+			if (this.TPK.TextureCount == 0) return;
 
 			using var with = new Input("Enter string to replace with");
 			using var input = new Input("Enter string to search for",
@@ -615,8 +785,6 @@ namespace Binary.UI
 						? RegexOptions.Multiline | RegexOptions.CultureInvariant
 						: RegexOptions.Multiline | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase;
 
-					this.TexEditorListView.BeginUpdate();
-
 					for (int i = 0; i < this.TPK.TextureCount; ++i)
 					{
 
@@ -630,14 +798,12 @@ namespace Binary.UI
 						if (cname == texture.CollectionName) continue;
 
 						texture.CollectionName = cname;
-						this.TexEditorListView.Items[i].SubItems[1].Text = $"0x{texture.BinKey:X8}";
-						this.TexEditorListView.Items[i].SubItems[2].Text = texture.CollectionName;
 
 						this.GenerateUpdateTextureCommand(oname, "CollectionName", cname);
 
 					}
 
-					this.TexEditorListView.EndUpdate();
+					this.LoadListView(this.SelectedTextureIndex, true); // the new names may change what the search finds
 					this.TexEditorPropertyGrid.Refresh();
 
 				}
@@ -731,6 +897,8 @@ namespace Binary.UI
 
 		private void TexEditorListView_SelectedIndexChanged(object sender, EventArgs e)
 		{
+			if (this._loading) return;
+
 			if (this.TexEditorListView.SelectedItems.Count == 0)
 			{
 
@@ -898,61 +1066,9 @@ namespace Binary.UI
 			this.GenerateUpdateTextureCommand(key, e.ChangedItem.Label, e.ChangedItem.Value.ToString());
 		}
 
-		private void AddTextureDialog_FileOk(object sender, CancelEventArgs e)
-		{
-			try
-			{
+		private void AddTextureDialog_FileOk(object sender, CancelEventArgs e) => CheckTextureFile(this.AddTextureDialog.FileName, e);
 
-				if (!Comp.IsDDSTexture(this.AddTextureDialog.FileName, out string error))
-				{
-
-					throw new Exception(error);
-
-				}
-
-			}
-			catch (Exception ex)
-			{
-
-				MessageBox.Show(ex.GetLowestMessage(), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-				e.Cancel = true;
-
-			}
-		}
-
-		private void ReplaceTextureDialog_FileOk(object sender, CancelEventArgs e)
-		{
-			var hash = this.TexEditorListView.SelectedItems[0].SubItems[1].Text;
-			var key = Convert.ToUInt32(hash, 16);
-
-			try
-			{
-
-				if (!Comp.IsDDSTexture(this.ReplaceTextureDialog.FileName, out string error))
-				{
-
-					throw new Exception(error);
-
-				}
-
-				var fix = Configurations.Default.FixPaletteColors;
-				if (IsPaletteDDS(this.ReplaceTextureDialog.FileName) && !AskFixPalette(ref fix)) return;
-
-				var texture = this.TPK.FindTexture(key, KeyType.BINKEY);
-				texture.Reload(this.ReplaceTextureDialog.FileName);
-				if (fix) texture.FixPaletteColors();
-				this.LoadListView(this.TexEditorListView.SelectedIndices[0]);
-				this.GenerateReplaceTextureCommand(hash, this.ReplaceTextureDialog.FileName, fix);
-
-			}
-			catch (Exception ex)
-			{
-
-				MessageBox.Show(ex.GetLowestMessage(), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-				e.Cancel = true;
-
-			}
-		}
+		private void ReplaceTextureDialog_FileOk(object sender, CancelEventArgs e) => CheckTextureFile(this.ReplaceTextureDialog.FileName, e);
 
 		private void TextureEditor_FormClosing(object sender, FormClosingEventArgs e)
 		{

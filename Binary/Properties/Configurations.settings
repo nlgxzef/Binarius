@@ -20,6 +20,9 @@
     <Setting Name="DisableAdminWarning" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
     </Setting>
+    <Setting Name="DisableEmptyFileWarning" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
     <Setting Name="UpgradeRequired" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>
@@ -45,7 +48,7 @@
       <Value Profile="(Default)">False</Value>
     </Setting>
     <Setting Name="MissingPerformanceConfigs" Type="System.String" Scope="User">
-      <Value Profile="(Default)">RandomCar</Value>
+      <Value Profile="(Default)">Ignore</Value>
     </Setting>
     <Setting Name="FolderLoadLauncher" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
@@ -110,6 +113,9 @@
     <Setting Name="FolderTextureImportFrom" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
+    <Setting Name="FolderFontTexture" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
     <Setting Name="FolderVectorImport" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
@@ -121,6 +127,69 @@
     </Setting>
     <Setting Name="TextureAlphaBackground" Type="System.String" Scope="User">
       <Value Profile="(Default)">Checkerboard</Value>
+    </Setting>
+    <Setting Name="FontEditorText" Type="System.String" Scope="User">
+      <Value Profile="(Default)">1234567890 *BINARIUS FENGFONT EDITOR*&#xD;&#xA;Phil is a loser, so I have to make this.</Value>
+    </Setting>
+    <Setting Name="LauncherGame" Type="System.String" Scope="User">
+      <Value Profile="(Default)">Carbon</Value>
+    </Setting>
+    <Setting Name="LauncherBuild" Type="System.String" Scope="User">
+      <Value Profile="(Default)">PC</Value>
+    </Setting>
+    <Setting Name="LauncherMode" Type="System.String" Scope="User">
+      <Value Profile="(Default)">Modder</Value>
+    </Setting>
+    <Setting Name="ExportSerialized" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="SkipLastLauncher" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="LooseFileGame" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="LooseFileBuild" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="FolderOpenLooseFiles" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="FolderSaveAsLauncher" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="RecentLaunchers" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="RecentLauncherCount" Type="System.Int32" Scope="User">
+      <Value Profile="(Default)">10</Value>
+    </Setting>
+    <Setting Name="RecentLooseFiles" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="RecentLooseFileCount" Type="System.Int32" Scope="User">
+      <Value Profile="(Default)">10</Value>
+    </Setting>
+    <Setting Name="ImageSaveDDS" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="ImageWriteScript" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="WarnTextureSize" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="ExperimentalManagers" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="ExperimentalCopyToFile" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="ExperimentalLooseFiles" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="CopyToFileSkipEmptyWarning" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
     </Setting>
   </Settings>
 </SettingsFile>

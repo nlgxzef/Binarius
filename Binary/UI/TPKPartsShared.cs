@@ -64,20 +64,15 @@ namespace Binary.UI
 		/// </summary>
 		public Texture Find(uint key) => this._tpk.FindTexture(key, KeyType.BINKEY);
 
-		private static Image Load(Texture texture)
+		/// <summary>
+		/// The image of a texture as stored, or null if it can't be shown.
+		/// </summary>
+		public static Image Load(Texture texture)
 		{
 			try
 			{
 
-				var data = texture.GetDDSArray(true);
-				var image = new ILWrapper.Image(data);
-
-				using var ms = new MemoryStream();
-				image.Save(ms, ImageType.PNG);
-				ms.Position = 0;
-
-				using var loaded = Image.FromStream(ms);
-				return new Bitmap(loaded);
+				return Convert(new ILWrapper.Image(texture.GetDDSArray(true)));
 
 			}
 			catch
@@ -86,6 +81,72 @@ namespace Binary.UI
 				return null;
 
 			}
+		}
+
+		/// <summary>
+		/// The image of a .dds file in memory, or null if it can't be shown.
+		/// </summary>
+		public static Image LoadData(byte[] dds)
+		{
+			try
+			{
+
+				return Convert(new ILWrapper.Image(dds));
+
+			}
+			catch
+			{
+
+				return null;
+
+			}
+		}
+
+		/// <summary>
+		/// Formats <see cref="LoadFile"/> reads, as the filter of a file dialog.
+		/// </summary>
+		public const string ImageFilter = "Image Files|*.dds;*.png;*.tga;*.bmp;*.jpg;*.jpeg;*.jfif;*.gif;*.tif;*.tiff;*.jp2;*.psd;*.pcx;*.pnm;*.ppm;*.pgm;*.pbm;*.sgi;*.rgb|" +
+			"Direct Draw Surface Files|*.dds|Portable Network Graphics Files|*.png|Targa Files|*.tga|All Files|*.*";
+
+		/// <summary>
+		/// The image in a file of any format that can be read; the file can be changed while the image is used.
+		/// </summary>
+		/// <exception cref="InvalidDataException">The file isn't an image that can be read.</exception>
+		public static Image LoadFile(string file)
+		{
+			var data = File.ReadAllBytes(file);
+
+			try
+			{
+				// DevIL makes a color of some GIF files transparent, and multiplies the colors of TIFF files by their alpha
+				var start = data.Length < 3 ? String.Empty : System.Text.Encoding.ASCII.GetString(data, 0, 3);
+				if (data.Length > 0 && start != "GIF" && start != "II*" && start != "MM\0") return Convert(new ILWrapper.Image(data));
+			}
+			catch (Exception)
+			{
+				// Windows reads some kinds of the common formats that DevIL doesn't
+			}
+
+			try
+			{
+				using var ms = new MemoryStream(data);
+				using var loaded = Image.FromStream(ms);
+				return new Bitmap(loaded);
+			}
+			catch (Exception)
+			{
+				throw new InvalidDataException($"{Path.GetFileName(file)} is not an image in a format that can be read");
+			}
+		}
+
+		private static Image Convert(ILWrapper.Image image)
+		{
+			using var ms = new MemoryStream();
+			image.Save(ms, ImageType.PNG);
+			ms.Position = 0;
+
+			using var loaded = Image.FromStream(ms);
+			return new Bitmap(loaded);
 		}
 
 		/// <summary>

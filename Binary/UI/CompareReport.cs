@@ -26,6 +26,10 @@ namespace Binary.UI
         private readonly string _linksFolder;
         private bool _filling;
 
+        // The build stated, or the game's only one
+        private static string Build(Nikki.Core.GameINT game, string build) =>
+            String.IsNullOrWhiteSpace(build) ? Nikki.Core.GameBuilds.Default(game) : build;
+
         public CompareReport(InstallCompare result, IEnumerable<SubLoader> links, string linksFolder)
         {
             this._result = result;
@@ -37,8 +41,8 @@ namespace Binary.UI
 
             var settings = result.Setup;
             var summary = new StringBuilder();
-            summary.AppendLine($"Source: {settings.SourceDirectory}" + (Nikki.Core.GameBuilds.HasBuilds(settings.Game) ? $" ({settings.SourceBuild})" : String.Empty));
-            summary.AppendLine($"Target: {settings.TargetDirectory}" + (Nikki.Core.GameBuilds.HasBuilds(settings.Game) ? $" ({settings.TargetBuild})" : String.Empty));
+            summary.AppendLine($"Source: {settings.SourceDirectory} ({Build(settings.Game, settings.SourceBuild)})");
+            summary.AppendLine($"Target: {settings.TargetDirectory} ({Build(settings.Game, settings.TargetBuild)})");
             summary.Append($"{result.ComparedFiles.Count} files compared, {result.Same:N0} collections are the same; " +
                 $"{result.Differences.Count(_ => _.Change == InstallCompare.Change.Add)} to add, " +
                 $"{result.Differences.Count(_ => _.Change == InstallCompare.Change.Update)} to update, " +

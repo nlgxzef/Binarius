@@ -51,6 +51,10 @@ namespace Binary
             {
                 Files = { @"GLOBAL\GlobalA.bun", @"GLOBAL\GlobalB.lzc", @"GLOBAL\InGameA.bun", @"GLOBAL\InGameB.lzc", @"FRONTEND\FrontB.lzc" },
             },
+            nameof(GameINT.HotPursuit2) => new()
+            {
+                Files = { @"GLOBAL\GlobalB.lzc" },
+            },
             nameof(GameINT.Underground2) => new()
             {
                 Files = { @"GLOBAL\GlobalA.bun", @"GLOBAL\GlobalB.lzc", @"GLOBAL\InGameCommon.lzc", @"FRONTEND\FrontB.lzc" },

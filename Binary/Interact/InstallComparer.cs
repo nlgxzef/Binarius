@@ -84,7 +84,7 @@ namespace Binary.Interact
             this.ToggleTheme();
 
             this.Text = $"Compare {game} with Another Installation";
-            this.CompareThisValue.Text = GameBuilds.HasBuilds(game) ? $"{directory} ({build})" : directory;
+            this.CompareThisValue.Text = $"{directory} ({(String.IsNullOrWhiteSpace(build) ? GameBuilds.Default(game) : build)})";
 
             foreach (var (_, item) in LegacyConvert.Games) this.CompareGame.Items.Add(item.ToString());
             this.CompareAddOrUpdate.Checked = Configurations.Default.ScriptAddOrUpdate;
@@ -347,7 +347,7 @@ namespace Binary.Interact
             if (!this.CompareButton.Enabled) return;
 
             this.OtherDirectory = other;
-            this.OtherBuild = String.IsNullOrEmpty(this.CompareBuild.Text) ? GameBuilds.PC : this.CompareBuild.Text;
+            this.OtherBuild = String.IsNullOrEmpty(this.CompareBuild.Text) ? GameBuilds.Default(this.SelectedGame) : this.CompareBuild.Text;
             this.ThisIsSource = this.CompareSourceThis.Checked;
             this.AddChecked = this.CompareAdd.Checked;
             this.UpdateChecked = this.CompareUpdate.Checked;

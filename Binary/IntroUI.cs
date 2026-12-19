@@ -48,7 +48,7 @@ namespace Binary
             Binary.UI.DialogLayout.Attach(this); // re-flow for the current DPI before showing
 
             this.IntroToolTip.SetToolTip(this.IntroPictureUser, "Launch Binarius for Users");
-            this.IntroToolTip.SetToolTip(this.IntroPictureModder, "Launch Binarius for Modders");
+            this.IntroToolTip.SetToolTip(this.IntroPictureModder, "Launch Binarius for Modders\r\nHold Shift while clicking to start without loading the last launcher");
             this.IntroToolTip.SetToolTip(this.PictureBoxUpdates, "Check updates for Binarius");
             this.IntroToolTip.SetToolTip(this.PictureBoxTools, "Tools");
             this.IntroToolTip.SetToolTip(this.PictureBoxTheme, "Change theme");
@@ -124,6 +124,11 @@ namespace Binary
 			{
 #endif
 
+            // User mode installs see the files as if the experimental managers were off, so an endscript works the
+            // same for every user, whatever their options
+            var experimental = Nikki.Reflection.Abstract.FileBase.ExperimentalManagers;
+            Nikki.Reflection.Abstract.FileBase.ExperimentalManagers = false;
+
             try
             {
                 this.UserInteract(launcher, directory);
@@ -131,6 +136,7 @@ namespace Binary
             finally
             {
                 SaveRedirect.Stop(); // only for this run
+                Nikki.Reflection.Abstract.FileBase.ExperimentalManagers = experimental;
             }
 
             ForcedX.GCCollect();
@@ -164,7 +170,9 @@ namespace Binary
 			}
 			*/
 
-            this.ModderInteract();
+            // Holding Shift does what the option does, for this time only
+            bool skip = Configurations.Default.SkipLastLauncher || (ModifierKeys & Keys.Shift) == Keys.Shift;
+            this.ModderInteract(skipLastLauncher: skip);
             ForcedX.GCCollect();
         }
 
@@ -400,7 +408,7 @@ namespace Binary
             }
         }
 
-        private void ModderInteract(string launcher = null)
+        private void ModderInteract(string launcher = null, bool skipLastLauncher = false)
         {
             this.Hide();
             var start = FormStartPosition.CenterScreen;
@@ -408,7 +416,7 @@ namespace Binary
                 ? FormWindowState.Maximized
                 : FormWindowState.Normal;
 
-            using (var editor = new Editor() { StartPosition = start, WindowState = state, StartLauncher = launcher })
+            using (var editor = new Editor() { StartPosition = start, WindowState = state, StartLauncher = launcher, SkipLastLauncher = skipLastLauncher })
             {
 
                 editor.ShowDialog();
@@ -535,6 +543,9 @@ namespace Binary
         private void settingsToolStripMenuItem_Click(object sender, EventArgs e)
         {
             var settings = new Interact.Options() { StartPosition = FormStartPosition.CenterScreen };
+
+            // This window shows the theme, and whether backups and maximized mode are on
+            settings.FormClosed += (s, args) => { if (!this.IsDisposed) this.ToggleTheme(); };
             settings.Show();
         }
     }

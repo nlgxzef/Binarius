@@ -120,6 +120,16 @@ namespace Binary.UI
 		};
 
 		/// <summary>
+		/// Names of the alpha views, in the order of <see cref="AlphaView"/>.
+		/// </summary>
+		public static string[] ViewNames => Array.ConvertAll(s_views, _ => _.Text);
+
+		/// <summary>
+		/// Names of the backgrounds, in the order of <see cref="AlphaBackground"/>.
+		/// </summary>
+		public static string[] BackgroundNames => Array.ConvertAll(s_backgrounds, _ => _.Text);
+
+		/// <summary>
 		/// Makes the View menu of a texture view: the alpha views and the backgrounds.
 		/// </summary>
 		/// <param name="theme">Theme to color the items with.</param>

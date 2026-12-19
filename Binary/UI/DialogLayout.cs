@@ -93,7 +93,8 @@ namespace Binary.UI
             // 1. Inner containers first, then grow controls to fit their text
             foreach (var c in children)
             {
-                if (IsLayoutContainer(c)) FitContainer(c, fontHeight);
+                if (c is TabControl tabs) FitTabs(tabs, fontHeight);
+                else if (IsLayoutContainer(c)) FitContainer(c, fontHeight);
                 GrowToText(c);
             }
 
@@ -152,8 +153,24 @@ namespace Binary.UI
                 var size = new Size(Math.Max(client.Width, needWidth), Math.Max(client.Height, needHeight));
 
                 if (container is Form form) form.ClientSize = size;
+                else if (container is TabPage { Parent: TabControl tabs }) tabs.Size += size - client; // the page follows
                 else container.Size += size - client;
             }
+        }
+
+        // Lays out every page, which needs to be shown for its controls to count as visible; the tab control grows to
+        // fit the biggest one
+        private static void FitTabs(TabControl tabs, int fontHeight)
+        {
+            var selected = tabs.SelectedIndex;
+
+            for (int i = 0; i < tabs.TabCount; ++i)
+            {
+                tabs.SelectedIndex = i;
+                FitContainer(tabs.TabPages[i], fontHeight);
+            }
+
+            tabs.SelectedIndex = selected;
         }
 
         // Groups controls into rows: a control joins a row when it overlaps one of its members vertically

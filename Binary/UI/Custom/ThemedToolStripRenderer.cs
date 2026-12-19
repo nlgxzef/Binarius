@@ -1,4 +1,5 @@
 ﻿using System.Drawing;
+using System.Linq;
 
 namespace System.Windows.Forms
 {
@@ -27,7 +28,8 @@ namespace System.Windows.Forms
             base.OnRenderItemText(e);
         }
 
-        // A menu separator in the colors of its menu items: the base renderer leaves the default background behind it
+        // A menu separator in the colors of its menu items: the base renderer leaves the default background behind it.
+        // The colors are taken from an item of the same menu, so separators need no colors of their own.
         protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
         {
             if (e.Vertical || !e.Item.IsOnDropDown)
@@ -38,18 +40,19 @@ namespace System.Windows.Forms
 
             }
 
+            var like = (ToolStripItem)e.ToolStrip?.Items.OfType<ToolStripMenuItem>().FirstOrDefault() ?? e.Item;
             var size = e.Item.Size;
             var margin = ImageMarginWidth(e.ToolStrip);
 
             // The whole row, as menu items paint their color over the column of images too
-            using (var back = new SolidBrush(e.Item.BackColor))
+            using (var back = new SolidBrush(like.BackColor))
             {
 
                 e.Graphics.FillRectangle(back, 0, 0, size.Width, size.Height);
 
             }
 
-            using var pen = new Pen(DisabledColor(e.Item.ForeColor, e.Item.BackColor));
+            using var pen = new Pen(DisabledColor(like.ForeColor, like.BackColor));
             var y = size.Height / 2;
             e.Graphics.DrawLine(pen, margin + 4, y, size.Width - 4, y);
         }

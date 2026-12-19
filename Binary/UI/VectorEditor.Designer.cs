@@ -29,6 +29,8 @@
         private void InitializeComponent()
         {
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(VectorEditor));
+            this.PathsSeparator2 = new System.Windows.Forms.ToolStripSeparator();
+            this.MainSeparator1 = new System.Windows.Forms.ToolStripSeparator();
             this.VectorMenuStrip = new System.Windows.Forms.CustomMenuStrip();
             this.MainToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.ImportSVGToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -41,7 +43,7 @@
             this.MoveDownPathSetToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.splitContainer1 = new System.Windows.Forms.SplitContainer();
             this.VectorTreeView = new System.Windows.Forms.TreeView();
-            this.VectorPropertyGrid = new System.Windows.Forms.PropertyGrid();
+            this.VectorPropertyGrid = new Binary.UI.OrderedPropertyGrid();
             this.VectorMenuStrip.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)this.splitContainer1).BeginInit();
             this.splitContainer1.Panel1.SuspendLayout();
@@ -60,7 +62,7 @@
             // 
             // MainToolStripMenuItem
             // 
-            this.MainToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.ImportSVGToolStripMenuItem, this.ExportSVGToolStripMenuItem, this.PreviewToolStripMenuItem });
+            this.MainToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.ImportSVGToolStripMenuItem, this.ExportSVGToolStripMenuItem, this.MainSeparator1, this.PreviewToolStripMenuItem });
             this.MainToolStripMenuItem.Name = "MainToolStripMenuItem";
             this.MainToolStripMenuItem.Size = new System.Drawing.Size(46, 20);
             this.MainToolStripMenuItem.Text = "Main";
@@ -91,7 +93,7 @@
             // 
             // PathsToolStripMenuItem
             // 
-            this.PathsToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.AddPathSetToolStripMenuItem, this.RemovePathSetToolStripMenuItem, this.MoveUpPathSetToolStripMenuItem, this.MoveDownPathSetToolStripMenuItem });
+            this.PathsToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.AddPathSetToolStripMenuItem, this.RemovePathSetToolStripMenuItem, this.PathsSeparator2, this.MoveUpPathSetToolStripMenuItem, this.MoveDownPathSetToolStripMenuItem });
             this.PathsToolStripMenuItem.Name = "PathsToolStripMenuItem";
             this.PathsToolStripMenuItem.Size = new System.Drawing.Size(48, 20);
             this.PathsToolStripMenuItem.Text = "Paths";
@@ -202,6 +204,8 @@
 		private System.Windows.Forms.ToolStripMenuItem MoveDownPathSetToolStripMenuItem;
 		private System.Windows.Forms.SplitContainer splitContainer1;
 		private System.Windows.Forms.TreeView VectorTreeView;
-		private System.Windows.Forms.PropertyGrid VectorPropertyGrid;
+		private System.Windows.Forms.ToolStripSeparator MainSeparator1;
+		private System.Windows.Forms.ToolStripSeparator PathsSeparator2;
+		private Binary.UI.OrderedPropertyGrid VectorPropertyGrid;
 	}
 }

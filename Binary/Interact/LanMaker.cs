@@ -33,9 +33,13 @@ namespace Binary.Interact
         // The files are the user's (selected, or of an opened launcher), not a template's
         private bool _filesChosen;
 
+        // The game is still the one of the settings: not detected, and not chosen by the user
+        private bool _defaultGame;
+
         public LanMaker()
         {
             this.InitializeComponent();
+            Utils.HideExperimentalGames(this.LanMakerGame);
             Binary.UI.DialogLayout.Attach(this); // re-flow for the current DPI before showing
             this.ToggleTheme();
 
@@ -43,10 +47,29 @@ namespace Binary.Interact
             this.NewLan = Utils.GenerateSample();
             this.NewLan.Files.Clear();
             this.NewLan.Links.Clear();
-            this.FillBuilds(null);
+            this.ApplyDefaults();
         }
 
-        // NFS World states its build, NFS Carbon is PC or Arcade; every other game is PC only
+        // Starts with the game, build and mode chosen in the settings
+        private void ApplyDefaults()
+        {
+            var index = this.LanMakerGame.FindStringExact(Configurations.Default.LauncherGame ?? String.Empty);
+            this.LanMakerGame.SelectedIndex = index != -1 ? index : this.LanMakerGame.FindStringExact(LauncherTemplate.DefaultGame);
+            this.FillBuilds(Configurations.Default.LauncherBuild);
+            this._defaultGame = true;
+
+            index = this.LanMakerUsage.FindStringExact(Configurations.Default.LauncherMode ?? String.Empty);
+            this.LanMakerUsage.SelectedIndex = index != -1 ? index : this.LanMakerUsage.FindStringExact("Modder");
+            this.UpdateEndscript();
+
+            // The status keeps saying what to do first
+            var status = this.LanMakerStatus.Text;
+            this.ApplyTemplate();
+            this.SetStatus(status);
+            this.ChangeSaveButtonEnabledState();
+        }
+
+        // NFS World states its build, NFS Carbon is PC or Arcade, NFS Hot Pursuit 2 is PS2; every other game is PC only
         private void FillBuilds(string selected)
         {
             this.LanMakerBuild.Items.Clear();
@@ -61,9 +84,7 @@ namespace Binary.Interact
             this.LanMakerBuild.SelectedIndex = index != -1 ? index : 0;
         }
 
-        private string GameAndBuild => GameBuilds.HasBuilds(this.SelectedGame)
-            ? $"{this.LanMakerGame.Text} ({this.LanMakerBuild.Text})"
-            : this.LanMakerGame.Text;
+        private string GameAndBuild => $"{this.LanMakerGame.Text} ({this.LanMakerBuild.Text})";
 
         private GameINT SelectedGame => Enum.TryParse(this.LanMakerGame.Text, out GameINT parsed) ? parsed : GameINT.None;
 
@@ -171,12 +192,11 @@ namespace Binary.Interact
             {
                 var text = $"The game couldn't be detected: {reason}";
 
-                // With no game chosen yet, Carbon's template is used; the files of another folder don't belong to this one
-                if (String.IsNullOrEmpty(this.LanMakerGame.Text))
+                // With no game chosen yet, the template of the default one is used; the files of another folder don't
+                // belong to this one
+                if (this._defaultGame)
                 {
-                    this.LanMakerGame.SelectedIndex = this.LanMakerGame.FindStringExact(LauncherTemplate.DefaultGame);
-                    this.FillBuilds(null);
-                    this.ApplyTemplate(text + $" {LauncherTemplate.DefaultGame} is selected; change it if it is another game. ");
+                    this.ApplyTemplate(text + $" {this.LanMakerGame.Text} is selected; change it if it is another game. ");
                 }
                 else if (this._filesChosen) this.SetStatus(text);
                 else this.ApplyTemplate(text + " ");
@@ -196,7 +216,11 @@ namespace Binary.Interact
 
             var changed = index != this.LanMakerGame.SelectedIndex;
             this.LanMakerGame.SelectedIndex = index;
-            this.FillBuilds(Utils.GuessBuild(game.Value, gameFolder) ?? Utils.GuessBuild(game.Value, folder));
+            this._defaultGame = false;
+
+            // A build that can't be told from the folder is the one of the settings, if they are for this game
+            var build = Configurations.Default.LauncherGame == this.LanMakerGame.Text ? Configurations.Default.LauncherBuild : null;
+            this.FillBuilds(Utils.GuessBuild(game.Value, gameFolder) ?? Utils.GuessBuild(game.Value, folder) ?? build);
 
             var detected = $"Detected {this.GameAndBuild}" + (moved ? $", in {gameFolder}. " : ". ");
 
@@ -290,7 +314,7 @@ namespace Binary.Interact
 
                 this.NewLan.Directory = this.LanMakerTextBoxDir.Text;
                 this.NewLan.Game = this.LanMakerGame.Text;
-                this.NewLan.Build = String.IsNullOrEmpty(this.LanMakerBuild.Text) ? Launch.PcBuild : this.LanMakerBuild.Text;
+                this.NewLan.Build = String.IsNullOrEmpty(this.LanMakerBuild.Text) ? GameBuilds.Default(this.SelectedGame) : this.LanMakerBuild.Text;
                 this.NewLan.Usage = this.LanMakerUsage.Text;
 
                 // Files and links that don't exist are left out: game files and links in the game folder, relative
@@ -360,7 +384,12 @@ namespace Binary.Interact
         private void LanMakerUsage_SelectionChangeCommitted(object sender, EventArgs e)
         {
             this.ChangeSaveButtonEnabledState();
+            this.UpdateEndscript();
+        }
 
+        // Only launchers of users have an endscript
+        private void UpdateEndscript()
+        {
             if (this.LanMakerUsage.Text == "User")
             {
                 this.LanMakerTextBoxEndScriptFile.Text = "install.endscript";
@@ -376,6 +405,7 @@ namespace Binary.Interact
         private void LanMakerGame_SelectionChangeCommitted(object sender, EventArgs e)
         {
             var build = Utils.GuessBuild(this.SelectedGame, this.LanMakerTextBoxDir.Text.Trim()) ?? this.LanMakerBuild.Text;
+            this._defaultGame = false;
             this.FillBuilds(build);
             this.ApplyTemplate();
             this.ChangeSaveButtonEnabledState();
@@ -473,6 +503,8 @@ namespace Binary.Interact
 
                 index = this.LanMakerUsage.FindString(launch.Usage);
                 this.LanMakerUsage.SelectedIndex = index != -1 ? index : 0;
+                this._defaultGame = false;
+                this.UpdateEndscript();
 
                 if (this.LanMakerUsage.SelectedIndex == 0) // User
                 {

@@ -29,6 +29,7 @@
         private void InitializeComponent()
         {
             var resources = new System.ComponentModel.ComponentResourceManager(typeof(CareerEditor));
+            this.MainSeparator1 = new System.Windows.Forms.ToolStripSeparator();
             this.CareerEditorMenuStrip = new System.Windows.Forms.CustomMenuStrip();
             this.MainToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.AddCollectionToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
@@ -42,7 +43,7 @@
             this.splitContainer2 = new System.Windows.Forms.SplitContainer();
             this.CareerSearchBar = new System.Windows.Forms.TextBox();
             this.CareerTreeView = new System.Windows.Forms.TreeView();
-            this.CareerPropertyGrid = new System.Windows.Forms.PropertyGrid();
+            this.CareerPropertyGrid = new Binary.UI.OrderedPropertyGrid();
             this.CareerEditorMenuStrip.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)this.splitContainer1).BeginInit();
             this.splitContainer1.Panel1.SuspendLayout();
@@ -66,7 +67,7 @@
             // 
             // MainToolStripMenuItem
             // 
-            this.MainToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.AddCollectionToolStripMenuItem, this.RemoveCollectionToolStripMenuItem, this.CopyCollectionToolStripMenuItem, this.ScriptCollectionToolStripMenuItem });
+            this.MainToolStripMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] { this.AddCollectionToolStripMenuItem, this.RemoveCollectionToolStripMenuItem, this.CopyCollectionToolStripMenuItem, this.MainSeparator1, this.ScriptCollectionToolStripMenuItem });
             this.MainToolStripMenuItem.Name = "MainToolStripMenuItem";
             this.MainToolStripMenuItem.Size = new System.Drawing.Size(46, 20);
             this.MainToolStripMenuItem.Text = "Main";
@@ -247,8 +248,9 @@
 		private System.Windows.Forms.SplitContainer splitContainer2;
 		private System.Windows.Forms.TextBox CareerSearchBar;
 		private System.Windows.Forms.TreeView CareerTreeView;
-		private System.Windows.Forms.PropertyGrid CareerPropertyGrid;
+		private Binary.UI.OrderedPropertyGrid CareerPropertyGrid;
 		private System.Windows.Forms.ToolStripMenuItem HasherToolStripMenuItem;
 		private System.Windows.Forms.ToolStripMenuItem RaiderToolStripMenuItem;
+		private System.Windows.Forms.ToolStripSeparator MainSeparator1;
 	}
 }
